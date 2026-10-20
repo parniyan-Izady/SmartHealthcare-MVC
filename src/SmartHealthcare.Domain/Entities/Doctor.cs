@@ -16,6 +16,8 @@ public class Doctor : BaseEntity
     public string OfficeAddress { get; private set; } = default!;
 
     public ICollection<Appointment> Appointments { get; private set; } = new List<Appointment>();
+    public ICollection<DoctorSchedule> Schedules { get; private set; } = new List<DoctorSchedule>();
+    public ICollection<DoctorTimeOff> TimeOffs { get; private set; } = new List<DoctorTimeOff>();
 
     private Doctor() { }
 
