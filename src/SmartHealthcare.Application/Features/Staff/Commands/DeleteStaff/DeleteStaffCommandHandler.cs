@@ -25,7 +25,7 @@ public class DeleteStaffCommandHandler : ICommandHandler<DeleteStaffCommand>
         var staffMember = await _identityService.GetStaffMemberByIdAsync(request.Id, cancellationToken);
         if (staffMember == null)
         {
-            throw new NotFoundException("StaffMember", request.Id);
+            throw new StaffMemberNotFoundException(request.Id);
         }
 
         if (staffMember.Role == UserRole.SuperAdmin)

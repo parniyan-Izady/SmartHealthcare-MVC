@@ -26,7 +26,7 @@ public class UpdateStaffCommandHandler : ICommandHandler<UpdateStaffCommand>
         var existingStaff = await _identityService.GetStaffMemberByIdAsync(request.Id, cancellationToken);
         if (existingStaff == null)
         {
-            throw new NotFoundException("StaffMember", request.Id);
+            throw new StaffMemberNotFoundException(request.Id);
         }
 
         var isSuperAdmin = _currentUserService.IsInRole(UserRole.SuperAdmin);

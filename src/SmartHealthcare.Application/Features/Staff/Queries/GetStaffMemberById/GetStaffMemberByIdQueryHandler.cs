@@ -24,7 +24,7 @@ public class GetStaffMemberByIdQueryHandler : IQueryHandler<GetStaffMemberByIdQu
         var staffMember = await _identityService.GetStaffMemberByIdAsync(request.Id, cancellationToken);
         if (staffMember == null)
         {
-            throw new NotFoundException("StaffMember", request.Id);
+            throw new StaffMemberNotFoundException(request.Id);
         }
 
         var isSuperAdmin = _currentUserService.IsInRole(UserRole.SuperAdmin);

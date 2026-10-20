@@ -40,7 +40,7 @@ public class BookAppointmentCommandHandler : ICommandHandler<BookAppointmentComm
         var patient = await _patientRepository.GetByIdAsync(request.PatientId, cancellationToken);
         if (patient is null)
         {
-            throw new NotFoundException("Patient", request.PatientId);
+            throw new PatientNotFoundException(request.PatientId);
         }
 
         var currentUserId = _currentUserService.UserId;
@@ -54,7 +54,7 @@ public class BookAppointmentCommandHandler : ICommandHandler<BookAppointmentComm
         var doctor = await _doctorRepository.GetWithDetailsAsync(request.DoctorId, cancellationToken);
         if (doctor is null)
         {
-            throw new NotFoundException("Doctor", request.DoctorId);
+            throw new DoctorNotFoundException(request.DoctorId);
         }
 
         // Check for overlapping appointments
