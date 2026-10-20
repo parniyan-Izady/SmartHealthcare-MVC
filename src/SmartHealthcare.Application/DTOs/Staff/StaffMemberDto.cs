@@ -10,11 +10,3 @@ public record StaffMemberDto(
     bool IsActive,
     DateTime CreatedAtUtc
 );
-
-public record UpdateStaffMemberDto(
-    Guid Id,
-    string Email,
-    string PhoneNumber,
-    UserRole Role
-);
-
