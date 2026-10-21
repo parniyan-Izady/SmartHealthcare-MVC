@@ -28,7 +28,7 @@
         </div>
 
         <div class="flex items-center gap-3 w-full sm:w-auto">
-            <a asp-controller="Appointment" asp-action="Book" 
+            <a asp-controller="Appointment" asp-action="Book" asp-route-doctorId="@Model.Doctor.Id"
                class="flex-1 sm:flex-none text-center px-4 py-2.5 bg-teal-600 hover:bg-teal-700 text-white text-sm font-medium rounded-xl shadow-sm transition">
                 <i class="fa-solid fa-calendar-plus text-xs mr-1"></i> Book Visit
             </a>
@@ -37,6 +37,10 @@
                 <a asp-action="Edit" asp-route-id="@Model.Doctor.Id" 
                    class="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-medium rounded-xl transition">
                     Edit
+                </a>
+                <a asp-action="Schedule" asp-route-id="@Model.Doctor.Id"
+                   class="px-4 py-2.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-sm font-medium rounded-xl transition flex items-center gap-1.5">
+                    <i class="fa-solid fa-calendar-days text-xs"></i> Schedule
                 </a>
             }
             @if (User.IsInRole("SuperAdmin") || User.IsInRole("Admin"))

@@ -10,6 +10,9 @@ using SmartHealthcare.Application.Features.Doctors.Commands.DeleteDoctor;
 using SmartHealthcare.Application.Features.Doctors.Commands.UpdateDoctor;
 using SmartHealthcare.Application.Features.Doctors.Queries.GetDoctorById;
 using SmartHealthcare.Application.Features.Doctors.Queries.GetPagedDoctors;
+using SmartHealthcare.Application.Features.DoctorSchedules.Commands.SetDoctorSchedule;
+using SmartHealthcare.Application.Features.DoctorSchedules.Commands.DeleteDoctorSchedule;
+using SmartHealthcare.Application.Features.DoctorSchedules.Queries.GetDoctorSchedules;
 using SmartHealthcare.Domain.Enums;
 using SmartHealthcare.Domain.Exceptions;
 
@@ -260,5 +263,80 @@ public class DoctorController : Controller
         }
 
         return RedirectToAction(nameof(Index));
+    }
+
+    [HttpGet]
+    [Authorize(Roles = "SuperAdmin,Admin,Doctor")]
+    public async Task<IActionResult> Schedule(Guid id, CancellationToken ct)
+    {
+        var doctor = await _sender.Send(new GetDoctorByIdQuery(id), ct);
+        if (doctor is null)
+        {
+            TempData["ErrorMessage"] = "Doctor not found.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        if (!_currentUserService.IsInRole(UserRole.SuperAdmin, UserRole.Admin) && doctor.Id != _currentUserService.DoctorId)
+        {
+            TempData["ErrorMessage"] = "Access denied.";
+            return RedirectToAction(nameof(Details), new { id });
+        }
+
+        var schedules = await _sender.Send(new GetDoctorSchedulesQuery(id), ct);
+
+        var model = new DoctorScheduleViewModel
+        {
+            DoctorId = id,
+            DoctorName = $"Dr. {doctor.FirstName} {doctor.LastName}",
+            Schedules = schedules
+        };
+
+        return View(model);
+    }
+
+    [HttpPost]
+    [Authorize(Roles = "SuperAdmin,Admin,Doctor")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> SetSchedule(SetScheduleFormViewModel model, CancellationToken ct)
+    {
+        if (!ModelState.IsValid)
+        {
+            TempData["ErrorMessage"] = "Invalid schedule data.";
+            return RedirectToAction(nameof(Schedule), new { id = model.DoctorId });
+        }
+
+        try
+        {
+            var startTime = TimeSpan.Parse(model.StartTime);
+            var endTime = TimeSpan.Parse(model.EndTime);
+
+            var command = new SetDoctorScheduleCommand(model.DoctorId, model.DayOfWeek, startTime, endTime, model.SlotDurationMinutes);
+            await _sender.Send(command, ct);
+            TempData["SuccessMessage"] = $"Schedule for {model.DayOfWeek} saved successfully.";
+        }
+        catch (Exception ex)
+        {
+            TempData["ErrorMessage"] = ex.Message;
+        }
+
+        return RedirectToAction(nameof(Schedule), new { id = model.DoctorId });
+    }
+
+    [HttpPost]
+    [Authorize(Roles = "SuperAdmin,Admin,Doctor")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> DeleteSchedule(Guid doctorId, DayOfWeek dayOfWeek, CancellationToken ct)
+    {
+        try
+        {
+            await _sender.Send(new DeleteDoctorScheduleCommand(doctorId, dayOfWeek), ct);
+            TempData["SuccessMessage"] = $"Schedule for {dayOfWeek} removed.";
+        }
+        catch (Exception ex)
+        {
+            TempData["ErrorMessage"] = ex.Message;
+        }
+
+        return RedirectToAction(nameof(Schedule), new { id = doctorId });
     }
 }

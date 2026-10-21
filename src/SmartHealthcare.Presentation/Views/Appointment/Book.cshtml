@@ -1,4 +1,4 @@
-@model AppointmentBookViewModel
+@model SmartHealthcare.Presentation.ViewModels.Appointment.AppointmentBookViewModel
 @{
     ViewData["Title"] = "Book Appointment";
 }
@@ -10,27 +10,16 @@
 
     <div class="bg-white p-8 rounded-2xl border border-slate-200 shadow-sm">
         <div class="border-b border-slate-100 pb-4 mb-6">
-            <h1 class="text-2xl font-bold text-slate-900">Book Patient Appointment</h1>
-            <p class="text-sm text-slate-500 mt-1">Schedule a doctor consultation slot</p>
+            <h1 class="text-2xl font-bold text-slate-900">Book an Appointment</h1>
+            <p class="text-sm text-slate-500 mt-1">Select a doctor, pick a date, then choose an available time slot</p>
         </div>
 
-        <form asp-action="Book" method="post" class="space-y-4">
+        <form asp-action="Book" method="post" class="space-y-5" id="bookForm">
             @Html.AntiForgeryToken()
 
             <div asp-validation-summary="ModelOnly" class="p-3 bg-red-50 border border-red-200 text-red-700 text-xs rounded-xl"></div>
 
-            <div>
-                <label asp-for="DoctorId" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">Select Doctor</label>
-                <select asp-for="DoctorId" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 bg-white">
-                    <option value="">-- Choose Specialist --</option>
-                    @foreach (var doc in Model.AvailableDoctors)
-                    {
-                        <option value="@doc.Id">Dr. @doc.FullName (@doc.MedicalSpecialty) - $@doc.ConsultationFee</option>
-                    }
-                </select>
-                <span asp-validation-for="DoctorId" class="text-xs text-red-600 mt-1 block"></span>
-            </div>
-
+            <!-- Patient -->
             @if (User.IsInRole("Patient"))
             {
                 <input type="hidden" asp-for="PatientId" />
@@ -42,36 +31,64 @@
             else
             {
                 <div>
-                    <label asp-for="PatientId" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">Patient Guid ID</label>
+                    <label asp-for="PatientId" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">Patient GUID ID</label>
                     <input asp-for="PatientId" placeholder="e.g. 00000000-0000-0000-0000-000000000000" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-teal-500" />
                     <span asp-validation-for="PatientId" class="text-xs text-red-600 mt-1 block"></span>
                 </div>
             }
 
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                    <label asp-for="StartTimeUtc" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5"></label>
-                    <input asp-for="StartTimeUtc" type="datetime-local" value="@Model.StartTimeUtc.ToString("yyyy-MM-ddTHH:mm")"
-                           class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500" />
-                    <span asp-validation-for="StartTimeUtc" class="text-xs text-red-600 mt-1 block"></span>
-                </div>
-                <div>
-                    <label asp-for="EndTimeUtc" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5"></label>
-                    <input asp-for="EndTimeUtc" type="datetime-local" value="@Model.EndTimeUtc.ToString("yyyy-MM-ddTHH:mm")"
-                           class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500" />
-                    <span asp-validation-for="EndTimeUtc" class="text-xs text-red-600 mt-1 block"></span>
+            <!-- Doctor -->
+            <div>
+                <label asp-for="DoctorId" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">Select Doctor</label>
+                <select asp-for="DoctorId" id="doctorSelect" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 bg-white">
+                    <option value="">-- Choose Specialist --</option>
+                    @foreach (var doc in Model.AvailableDoctors)
+                    {
+                        <option value="@doc.Id">Dr. @doc.FullName (@doc.MedicalSpecialty)</option>
+                    }
+                </select>
+                <span asp-validation-for="DoctorId" class="text-xs text-red-600 mt-1 block"></span>
+            </div>
+
+            <!-- Date Picker -->
+            <div>
+                <label asp-for="SelectedDate" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">Appointment Date</label>
+                <input asp-for="SelectedDate" type="date" id="dateSelect"
+                       min="@DateTime.UtcNow.Date.AddDays(1).ToString("yyyy-MM-dd")"
+                       value="@Model.SelectedDate.ToString("yyyy-MM-dd")"
+                       class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500" />
+                <span asp-validation-for="SelectedDate" class="text-xs text-red-600 mt-1 block"></span>
+            </div>
+
+            <!-- Slot Picker -->
+            <div>
+                <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-2">Available Time Slots</label>
+                <div id="slotsContainer" class="min-h-[80px] rounded-xl border border-slate-200 p-4 bg-slate-50">
+                    <p class="text-xs text-slate-400 text-center py-4" id="slotsPlaceholder">Select a doctor and date to see available slots.</p>
                 </div>
             </div>
 
+            <!-- Hidden fields for selected slot -->
+            <input type="hidden" asp-for="StartTimeUtc" id="startTimeUtc" />
+            <input type="hidden" asp-for="EndTimeUtc" id="endTimeUtc" />
+
+            <!-- Selected slot display -->
+            <div id="selectedSlotDisplay" class="hidden p-3 bg-teal-50 border border-teal-200 rounded-xl text-sm text-teal-800 flex items-center gap-2">
+                <i class="fa-solid fa-clock text-teal-600"></i>
+                <span id="selectedSlotText">No slot selected</span>
+            </div>
+
+            <!-- Reason -->
             <div>
-                <label asp-for="ReasonForVisit" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5"></label>
-                <textarea asp-for="ReasonForVisit" rows="3" placeholder="Symptoms, checkup notes, reason for visit..."
+                <label asp-for="ReasonForVisit" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">Reason for Visit</label>
+                <textarea asp-for="ReasonForVisit" rows="3" placeholder="Symptoms, checkup notes..."
                           class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500"></textarea>
                 <span asp-validation-for="ReasonForVisit" class="text-xs text-red-600 mt-1 block"></span>
             </div>
 
             <div class="pt-4 flex gap-3">
-                <button type="submit" class="flex-1 py-2.5 bg-teal-600 hover:bg-teal-700 text-white font-medium text-sm rounded-xl shadow-sm transition">
+                <button type="submit" id="submitBtn" disabled
+                        class="flex-1 py-2.5 bg-teal-600 hover:bg-teal-700 disabled:bg-slate-300 disabled:cursor-not-allowed text-white font-medium text-sm rounded-xl shadow-sm transition">
                     Confirm Appointment
                 </button>
                 <a asp-action="Index" class="py-2.5 px-5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium text-sm rounded-xl transition">
@@ -81,3 +98,135 @@
         </form>
     </div>
 </div>
+
+@section Scripts {
+<script>
+    const doctorSelect = document.getElementById('doctorSelect');
+    const dateSelect = document.getElementById('dateSelect');
+    const slotsContainer = document.getElementById('slotsContainer');
+    const slotsPlaceholder = document.getElementById('slotsPlaceholder');
+    const startTimeUtcInput = document.getElementById('startTimeUtc');
+    const endTimeUtcInput = document.getElementById('endTimeUtc');
+    const selectedSlotDisplay = document.getElementById('selectedSlotDisplay');
+    const selectedSlotText = document.getElementById('selectedSlotText');
+    const submitBtn = document.getElementById('submitBtn');
+
+    let loadingTimeout = null;
+
+    function tryLoadSlots() {
+        const doctorId = doctorSelect.value;
+        const date = dateSelect.value;
+        if (!doctorId || !date) {
+            resetSlots('Select a doctor and date to see available slots.');
+            return;
+        }
+        if (loadingTimeout) clearTimeout(loadingTimeout);
+        loadingTimeout = setTimeout(() => fetchSlots(doctorId, date), 300);
+    }
+
+    function resetSlots(message) {
+        slotsContainer.innerHTML = `<p class="text-xs text-slate-400 text-center py-4" id="slotsPlaceholder">${message}</p>`;
+        clearSelectedSlot();
+    }
+
+    function clearSelectedSlot() {
+        startTimeUtcInput.value = '';
+        endTimeUtcInput.value = '';
+        selectedSlotDisplay.classList.add('hidden');
+        submitBtn.disabled = true;
+    }
+
+    async function fetchSlots(doctorId, date) {
+        slotsContainer.innerHTML = '<p class="text-xs text-slate-400 text-center py-4 animate-pulse">Loading slots...</p>';
+        clearSelectedSlot();
+
+        try {
+            const response = await fetch(`/Appointment/GetSlots?doctorId=${encodeURIComponent(doctorId)}&date=${encodeURIComponent(date)}`);
+            const data = await response.json();
+            renderSlots(data);
+        } catch (err) {
+            resetSlots('Failed to load slots. Please try again.');
+        }
+    }
+
+    function renderSlots(data) {
+        if (data.isTimeOff) {
+            slotsContainer.innerHTML = `
+                <div class="flex flex-col items-center py-6 text-amber-600">
+                    <i class="fa-solid fa-calendar-xmark text-2xl mb-2"></i>
+                    <p class="text-xs font-medium">Doctor is on leave this day.</p>
+                </div>`;
+            return;
+        }
+
+        if (!data.hasSchedule || !data.slots || data.slots.length === 0) {
+            slotsContainer.innerHTML = `
+                <div class="flex flex-col items-center py-6 text-slate-400">
+                    <i class="fa-regular fa-calendar text-2xl mb-2"></i>
+                    <p class="text-xs">No working schedule on this day.</p>
+                </div>`;
+            return;
+        }
+
+        const availableSlots = data.slots.filter(s => s.isAvailable);
+        const totalSlots = data.slots.length;
+
+        let html = `<div class="mb-3 flex items-center justify-between">
+            <span class="text-xs text-slate-500">${totalSlots} slots &bull; <span class="text-green-600 font-medium">${availableSlots.length} available</span></span>
+            <span class="text-xs text-slate-400">
+                <span class="inline-block w-3 h-3 rounded-sm bg-green-100 border border-green-300 mr-1"></span>Available
+                <span class="inline-block w-3 h-3 rounded-sm bg-red-100 border border-red-300 ml-2 mr-1"></span>Taken
+            </span>
+        </div>`;
+
+        html += '<div class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-2">';
+        for (const slot of data.slots) {
+            if (slot.isAvailable) {
+                html += `<button type="button" 
+                    class="slot-btn px-2 py-2 text-xs font-medium rounded-lg border border-green-300 bg-green-50 text-green-700 hover:bg-green-100 hover:border-green-500 transition focus:outline-none focus:ring-2 focus:ring-green-400"
+                    data-start="${slot.startUtc}" data-end="${slot.endUtc}" data-display="${slot.displayTime}">
+                    ${slot.displayTime}
+                </button>`;
+            } else {
+                html += `<span class="px-2 py-2 text-xs font-medium rounded-lg border border-red-200 bg-red-50 text-red-400 text-center cursor-not-allowed line-through">
+                    ${slot.displayTime}
+                </span>`;
+            }
+        }
+        html += '</div>';
+
+        slotsContainer.innerHTML = html;
+
+        // Wire up slot buttons
+        slotsContainer.querySelectorAll('.slot-btn').forEach(btn => {
+            btn.addEventListener('click', () => selectSlot(btn));
+        });
+    }
+
+    function selectSlot(btn) {
+        // Deselect previously selected
+        slotsContainer.querySelectorAll('.slot-btn').forEach(b => {
+            b.classList.remove('ring-2', 'ring-teal-500', 'bg-teal-50', 'border-teal-500', 'text-teal-700');
+            b.classList.add('bg-green-50', 'border-green-300', 'text-green-700');
+        });
+
+        // Select clicked
+        btn.classList.remove('bg-green-50', 'border-green-300', 'text-green-700');
+        btn.classList.add('ring-2', 'ring-teal-500', 'bg-teal-50', 'border-teal-500', 'text-teal-700');
+
+        startTimeUtcInput.value = btn.dataset.start;
+        endTimeUtcInput.value = btn.dataset.end;
+        selectedSlotText.textContent = `Selected: ${btn.dataset.display}`;
+        selectedSlotDisplay.classList.remove('hidden');
+        submitBtn.disabled = false;
+    }
+
+    doctorSelect.addEventListener('change', tryLoadSlots);
+    dateSelect.addEventListener('change', tryLoadSlots);
+
+    // Initial load if a doctor is already selected
+    if (doctorSelect.value) {
+        tryLoadSlots();
+    }
+</script>
+}

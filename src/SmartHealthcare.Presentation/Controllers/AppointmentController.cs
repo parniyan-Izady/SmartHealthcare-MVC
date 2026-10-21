@@ -12,7 +12,7 @@ using SmartHealthcare.Application.Features.Appointments.Commands.MarkNoShow;
 using SmartHealthcare.Application.Features.Appointments.Queries.GetAppointmentById;
 using SmartHealthcare.Application.Features.Appointments.Queries.GetPagedAppointments;
 using SmartHealthcare.Application.Features.Doctors.Queries.GetPagedDoctors;
-using SmartHealthcare.Application.Repositories;
+using SmartHealthcare.Application.Features.DoctorSchedules.Queries.GetAvailableSlots;
 using SmartHealthcare.Domain.Enums;
 using SmartHealthcare.Domain.Exceptions;
 
@@ -117,15 +117,15 @@ public class AppointmentController : Controller
 
     [HttpGet]
     [Authorize(Roles = "SuperAdmin,Admin,Patient,Receptionist")]
-    public async Task<IActionResult> Book(CancellationToken ct)
+    public async Task<IActionResult> Book(Guid? doctorId, CancellationToken ct)
     {
         var doctorsResult = await _sender.Send(new GetPagedDoctorsQuery(PageSize: 100, IsActive: true), ct);
 
         var model = new AppointmentBookViewModel
         {
             AvailableDoctors = doctorsResult.Items,
-            StartTimeUtc = DateTime.UtcNow.Date.AddDays(1).AddHours(9),
-            EndTimeUtc = DateTime.UtcNow.Date.AddDays(1).AddHours(10)
+            DoctorId = doctorId ?? Guid.Empty,
+            SelectedDate = DateTime.UtcNow.Date.AddDays(1)
         };
 
         if (_currentUserService.IsInRole(UserRole.Patient) && _currentUserService.PatientId.HasValue)
@@ -134,6 +134,33 @@ public class AppointmentController : Controller
         }
 
         return View(model);
+    }
+
+    [HttpGet]
+    [Authorize(Roles = "SuperAdmin,Admin,Patient,Receptionist")]
+    public async Task<IActionResult> GetSlots(Guid doctorId, DateTime date, CancellationToken ct)
+    {
+        try
+        {
+            var result = await _sender.Send(new GetAvailableSlotsQuery(doctorId, date), ct);
+            return Json(new
+            {
+                hasSchedule = result.HasSchedule,
+                isTimeOff = result.IsTimeOff,
+                slots = result.Slots.Select(s => new
+                {
+                    startUtc = s.StartUtc.ToString("o"),
+                    endUtc = s.EndUtc.ToString("o"),
+                    displayTime = s.StartUtc.ToString("HH:mm") + " - " + s.EndUtc.ToString("HH:mm"),
+                    isAvailable = s.IsAvailable
+                })
+            });
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error fetching slots.");
+            return Json(new { hasSchedule = false, isTimeOff = false, slots = Array.Empty<object>() });
+        }
     }
 
     [HttpPost]
