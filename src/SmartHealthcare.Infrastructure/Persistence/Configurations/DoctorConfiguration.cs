@@ -43,6 +43,9 @@ public class DoctorConfiguration : IEntityTypeConfiguration<Doctor>
         builder.HasIndex(d => d.MedicalSpecialty);
 
         builder.Property(d => d.ConsultationFee)
+            .HasConversion(
+                fee => fee.Amount,
+                value => new SmartHealthcare.Domain.ValueObjects.Money(value, "IRR"))
             .HasPrecision(18, 2)
             .IsRequired();
 
