@@ -1,8 +1,8 @@
-using AutoMapper;
 using SmartHealthcare.Application.Common.CQRS;
 using SmartHealthcare.Application.Common.Exceptions;
 using SmartHealthcare.Application.Common.Interfaces;
 using SmartHealthcare.Application.DTOs;
+using SmartHealthcare.Application.Mappings;
 using SmartHealthcare.Application.Repositories;
 using SmartHealthcare.Domain.Enums;
 
@@ -11,16 +11,13 @@ namespace SmartHealthcare.Application.Features.Appointments.Queries.GetAppointme
 public class GetAppointmentByIdQueryHandler : IQueryHandler<GetAppointmentByIdQuery, AppointmentResponse?>
 {
     private readonly IAppointmentRepository _appointmentRepository;
-    private readonly IMapper _mapper;
     private readonly ICurrentUserService _currentUserService;
 
     public GetAppointmentByIdQueryHandler(
         IAppointmentRepository appointmentRepository,
-        IMapper mapper,
         ICurrentUserService currentUserService)
     {
         _appointmentRepository = appointmentRepository;
-        _mapper = mapper;
         _currentUserService = currentUserService;
     }
 
@@ -58,6 +55,6 @@ public class GetAppointmentByIdQueryHandler : IQueryHandler<GetAppointmentByIdQu
             }
         }
 
-        return _mapper.Map<AppointmentResponse>(appointment);
+        return appointment.ToResponse();
     }
 }

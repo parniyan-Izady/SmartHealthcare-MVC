@@ -1,7 +1,7 @@
-using AutoMapper;
 using SmartHealthcare.Application.Common.CQRS;
 using SmartHealthcare.Application.Common.Interfaces;
 using SmartHealthcare.Application.DTOs;
+using SmartHealthcare.Application.Mappings;
 using SmartHealthcare.Application.Repositories;
 using SmartHealthcare.Domain.Enums;
 
@@ -10,16 +10,13 @@ namespace SmartHealthcare.Application.Features.Appointments.Queries.GetPagedAppo
 public class GetPagedAppointmentsQueryHandler : IQueryHandler<GetPagedAppointmentsQuery, PagedResult<AppointmentResponse>>
 {
     private readonly IAppointmentRepository _appointmentRepository;
-    private readonly IMapper _mapper;
     private readonly ICurrentUserService _currentUserService;
 
     public GetPagedAppointmentsQueryHandler(
         IAppointmentRepository appointmentRepository,
-        IMapper mapper,
         ICurrentUserService currentUserService)
     {
         _appointmentRepository = appointmentRepository;
-        _mapper = mapper;
         _currentUserService = currentUserService;
     }
 
@@ -57,7 +54,7 @@ public class GetPagedAppointmentsQueryHandler : IQueryHandler<GetPagedAppointmen
             request.SortOrder ?? "asc",
             cancellationToken);
 
-        var dtos = _mapper.Map<IReadOnlyList<AppointmentResponse>>(items);
+        var dtos = items.Select(a => a.ToResponse()).ToList();
         return new PagedResult<AppointmentResponse>(dtos, totalCount, pageNumber, size);
     }
 }

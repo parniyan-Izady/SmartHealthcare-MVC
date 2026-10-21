@@ -9,16 +9,13 @@ namespace SmartHealthcare.Application.Features.Appointments.Commands.CancelAppoi
 public class CancelAppointmentCommandHandler : ICommandHandler<CancelAppointmentCommand, bool>
 {
     private readonly IAppointmentRepository _appointmentRepository;
-    private readonly IUnitOfWork _unitOfWork;
     private readonly ICurrentUserService _currentUserService;
 
     public CancelAppointmentCommandHandler(
         IAppointmentRepository appointmentRepository,
-        IUnitOfWork unitOfWork,
         ICurrentUserService currentUserService)
     {
         _appointmentRepository = appointmentRepository;
-        _unitOfWork = unitOfWork;
         _currentUserService = currentUserService;
     }
 
@@ -41,7 +38,6 @@ public class CancelAppointmentCommandHandler : ICommandHandler<CancelAppointment
 
         appointment.Cancel(request.Reason);
         _appointmentRepository.Update(appointment);
-        await _unitOfWork.SaveChangesAsync(cancellationToken);
 
         return true;
     }
