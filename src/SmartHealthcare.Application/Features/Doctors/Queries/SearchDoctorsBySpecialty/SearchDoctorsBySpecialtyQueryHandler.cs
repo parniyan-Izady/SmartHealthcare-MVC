@@ -1,6 +1,6 @@
-using AutoMapper;
 using SmartHealthcare.Application.Common.CQRS;
 using SmartHealthcare.Application.DTOs;
+using SmartHealthcare.Application.Mappings;
 using SmartHealthcare.Application.Repositories;
 
 namespace SmartHealthcare.Application.Features.Doctors.Queries.SearchDoctorsBySpecialty;
@@ -8,12 +8,10 @@ namespace SmartHealthcare.Application.Features.Doctors.Queries.SearchDoctorsBySp
 public class SearchDoctorsBySpecialtyQueryHandler : IQueryHandler<SearchDoctorsBySpecialtyQuery, IReadOnlyList<DoctorResponse>>
 {
     private readonly IDoctorRepository _doctorRepository;
-    private readonly IMapper _mapper;
 
-    public SearchDoctorsBySpecialtyQueryHandler(IDoctorRepository doctorRepository, IMapper mapper)
+    public SearchDoctorsBySpecialtyQueryHandler(IDoctorRepository doctorRepository)
     {
         _doctorRepository = doctorRepository;
-        _mapper = mapper;
     }
 
     public async Task<IReadOnlyList<DoctorResponse>> Handle(SearchDoctorsBySpecialtyQuery request, CancellationToken cancellationToken)
@@ -24,6 +22,6 @@ public class SearchDoctorsBySpecialtyQueryHandler : IQueryHandler<SearchDoctorsB
         }
 
         var doctors = await _doctorRepository.SearchBySpecialtyAsync(request.Specialty, cancellationToken);
-        return _mapper.Map<IReadOnlyList<DoctorResponse>>(doctors);
+        return doctors.Select(d => d.ToResponse()).ToList();
     }
 }

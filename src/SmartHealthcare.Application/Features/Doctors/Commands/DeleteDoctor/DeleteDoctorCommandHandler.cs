@@ -9,16 +9,13 @@ namespace SmartHealthcare.Application.Features.Doctors.Commands.DeleteDoctor;
 public class DeleteDoctorCommandHandler : ICommandHandler<DeleteDoctorCommand, bool>
 {
     private readonly IDoctorRepository _doctorRepository;
-    private readonly IUnitOfWork _unitOfWork;
     private readonly ICurrentUserService _currentUserService;
 
     public DeleteDoctorCommandHandler(
         IDoctorRepository doctorRepository,
-        IUnitOfWork unitOfWork,
         ICurrentUserService currentUserService)
     {
         _doctorRepository = doctorRepository;
-        _unitOfWork = unitOfWork;
         _currentUserService = currentUserService;
     }
 
@@ -37,7 +34,6 @@ public class DeleteDoctorCommandHandler : ICommandHandler<DeleteDoctorCommand, b
 
         doctor.MarkDeleted();
         _doctorRepository.Update(doctor);
-        await _unitOfWork.SaveChangesAsync(cancellationToken);
 
         return true;
     }

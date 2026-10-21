@@ -1,8 +1,8 @@
-using AutoMapper;
 using SmartHealthcare.Application.Common.CQRS;
 using SmartHealthcare.Application.Common.Exceptions;
 using SmartHealthcare.Application.Common.Interfaces;
 using SmartHealthcare.Application.DTOs;
+using SmartHealthcare.Application.Mappings;
 using SmartHealthcare.Application.Repositories;
 using SmartHealthcare.Domain.Entities;
 using SmartHealthcare.Domain.Enums;
@@ -14,21 +14,15 @@ public class CreateDoctorCommandHandler : ICommandHandler<CreateDoctorCommand, D
 {
     private readonly IDoctorRepository _doctorRepository;
     private readonly IIdentityService _identityService;
-    private readonly IUnitOfWork _unitOfWork;
-    private readonly IMapper _mapper;
     private readonly ICurrentUserService _currentUserService;
 
     public CreateDoctorCommandHandler(
         IDoctorRepository doctorRepository,
         IIdentityService identityService,
-        IUnitOfWork unitOfWork,
-        IMapper mapper,
         ICurrentUserService currentUserService)
     {
         _doctorRepository = doctorRepository;
         _identityService = identityService;
-        _unitOfWork = unitOfWork;
-        _mapper = mapper;
         _currentUserService = currentUserService;
     }
 
@@ -56,12 +50,11 @@ public class CreateDoctorCommandHandler : ICommandHandler<CreateDoctorCommand, D
             throw new DomainException($"Failed to create doctor user account: {errorMsg}");
         }
 
-        var doctor = _mapper.Map<Doctor>(request, opt => opt.Items["UserId"] = userId);
+        var doctor = request.ToEntity(userId);
         await _doctorRepository.AddAsync(doctor, cancellationToken);
-        await _unitOfWork.SaveChangesAsync(cancellationToken);
 
         var detailedDoctor = await _doctorRepository.GetWithDetailsAsync(doctor.Id, cancellationToken) ?? doctor;
 
-        return _mapper.Map<DoctorResponse>(detailedDoctor);
+        return detailedDoctor.ToResponse();
     }
 }

@@ -1,6 +1,6 @@
-using AutoMapper;
 using SmartHealthcare.Application.Common.CQRS;
 using SmartHealthcare.Application.DTOs;
+using SmartHealthcare.Application.Mappings;
 using SmartHealthcare.Application.Repositories;
 
 namespace SmartHealthcare.Application.Features.Doctors.Queries.GetPagedDoctors;
@@ -8,12 +8,10 @@ namespace SmartHealthcare.Application.Features.Doctors.Queries.GetPagedDoctors;
 public class GetPagedDoctorsQueryHandler : IQueryHandler<GetPagedDoctorsQuery, PagedResult<DoctorResponse>>
 {
     private readonly IDoctorRepository _doctorRepository;
-    private readonly IMapper _mapper;
 
-    public GetPagedDoctorsQueryHandler(IDoctorRepository doctorRepository, IMapper mapper)
+    public GetPagedDoctorsQueryHandler(IDoctorRepository doctorRepository)
     {
         _doctorRepository = doctorRepository;
-        _mapper = mapper;
     }
 
     public async Task<PagedResult<DoctorResponse>> Handle(GetPagedDoctorsQuery request, CancellationToken cancellationToken)
@@ -31,7 +29,7 @@ public class GetPagedDoctorsQueryHandler : IQueryHandler<GetPagedDoctorsQuery, P
             request.SortOrder ?? "asc",
             cancellationToken);
 
-        var dtos = _mapper.Map<IReadOnlyList<DoctorResponse>>(items);
+        var dtos = items.Select(d => d.ToResponse()).ToList();
         return new PagedResult<DoctorResponse>(dtos, totalCount, pageNumber, size);
     }
 }
