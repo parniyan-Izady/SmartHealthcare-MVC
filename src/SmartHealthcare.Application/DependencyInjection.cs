@@ -11,7 +11,6 @@ public static class DependencyInjection
     {
         var assembly = typeof(DependencyInjection).Assembly;
 
-        services.AddAutoMapper(assembly);
         services.AddValidatorsFromAssembly(assembly);
 
         // Register MediatR and Pipeline Behaviors

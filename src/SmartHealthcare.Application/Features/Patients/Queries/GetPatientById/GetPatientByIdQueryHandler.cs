@@ -1,6 +1,6 @@
-using AutoMapper;
 using SmartHealthcare.Application.Common.CQRS;
 using SmartHealthcare.Application.DTOs;
+using SmartHealthcare.Application.Mappings;
 using SmartHealthcare.Application.Repositories;
 
 namespace SmartHealthcare.Application.Features.Patients.Queries.GetPatientById;
@@ -8,12 +8,10 @@ namespace SmartHealthcare.Application.Features.Patients.Queries.GetPatientById;
 public class GetPatientByIdQueryHandler : IQueryHandler<GetPatientByIdQuery, PatientResponse?>
 {
     private readonly IPatientRepository _patientRepository;
-    private readonly IMapper _mapper;
 
-    public GetPatientByIdQueryHandler(IPatientRepository patientRepository, IMapper mapper)
+    public GetPatientByIdQueryHandler(IPatientRepository patientRepository)
     {
         _patientRepository = patientRepository;
-        _mapper = mapper;
     }
 
     public async Task<PatientResponse?> Handle(GetPatientByIdQuery request, CancellationToken cancellationToken)
@@ -24,6 +22,6 @@ public class GetPatientByIdQueryHandler : IQueryHandler<GetPatientByIdQuery, Pat
             return null;
         }
 
-        return _mapper.Map<PatientResponse>(patient);
+        return patient.ToResponse();
     }
 }

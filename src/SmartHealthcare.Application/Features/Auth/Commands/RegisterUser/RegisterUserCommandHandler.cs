@@ -1,7 +1,7 @@
-using AutoMapper;
 using SmartHealthcare.Application.Common.CQRS;
 using SmartHealthcare.Application.Common.Interfaces;
 using SmartHealthcare.Application.DTOs;
+using SmartHealthcare.Application.Mappings;
 using SmartHealthcare.Domain.Exceptions;
 
 namespace SmartHealthcare.Application.Features.Auth.Commands.RegisterUser;
@@ -9,14 +9,10 @@ namespace SmartHealthcare.Application.Features.Auth.Commands.RegisterUser;
 public class RegisterUserCommandHandler : ICommandHandler<RegisterUserCommand, AuthResponse>
 {
     private readonly IIdentityService _identityService;
-    private readonly IMapper _mapper;
 
-    public RegisterUserCommandHandler(
-        IIdentityService identityService,
-        IMapper mapper)
+    public RegisterUserCommandHandler(IIdentityService identityService)
     {
         _identityService = identityService;
-        _mapper = mapper;
     }
 
     public async Task<AuthResponse> Handle(RegisterUserCommand request, CancellationToken cancellationToken)
@@ -42,6 +38,6 @@ public class RegisterUserCommandHandler : ICommandHandler<RegisterUserCommand, A
         var user = await _identityService.GetUserByIdAsync(userId, cancellationToken)
             ?? throw new DomainException("Created user could not be retrieved.");
 
-        return _mapper.Map<AuthResponse>(user);
+        return user.ToResponse();
     }
 }

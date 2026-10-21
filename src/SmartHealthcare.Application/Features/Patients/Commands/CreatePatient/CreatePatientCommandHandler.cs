@@ -1,7 +1,7 @@
-using AutoMapper;
 using SmartHealthcare.Application.Common.CQRS;
 using SmartHealthcare.Application.Common.Interfaces;
 using SmartHealthcare.Application.DTOs;
+using SmartHealthcare.Application.Mappings;
 using SmartHealthcare.Application.Repositories;
 using SmartHealthcare.Domain.Entities;
 using SmartHealthcare.Domain.Enums;
@@ -13,19 +13,13 @@ public class CreatePatientCommandHandler : ICommandHandler<CreatePatientCommand,
 {
     private readonly IPatientRepository _patientRepository;
     private readonly IIdentityService _identityService;
-    private readonly IUnitOfWork _unitOfWork;
-    private readonly IMapper _mapper;
 
     public CreatePatientCommandHandler(
         IPatientRepository patientRepository,
-        IIdentityService identityService,
-        IUnitOfWork unitOfWork,
-        IMapper mapper)
+        IIdentityService identityService)
     {
         _patientRepository = patientRepository;
         _identityService = identityService;
-        _unitOfWork = unitOfWork;
-        _mapper = mapper;
     }
 
     public async Task<PatientResponse> Handle(CreatePatientCommand request, CancellationToken cancellationToken)
@@ -48,12 +42,11 @@ public class CreatePatientCommandHandler : ICommandHandler<CreatePatientCommand,
             throw new DomainException($"Failed to create user account: {errorMsg}");
         }
 
-        var patient = _mapper.Map<Patient>(request, opt => opt.Items["UserId"] = userId);
+        var patient = request.ToEntity(userId);
         await _patientRepository.AddAsync(patient, cancellationToken);
-        await _unitOfWork.SaveChangesAsync(cancellationToken);
 
         var detailedPatient = await _patientRepository.GetWithDetailsAsync(patient.Id, cancellationToken) ?? patient;
 
-        return _mapper.Map<PatientResponse>(detailedPatient);
+        return detailedPatient.ToResponse();
     }
 }
