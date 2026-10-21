@@ -28,18 +28,17 @@ public class AppointmentBookViewModel
     public Guid PatientId { get; set; }
 
     [Required(ErrorMessage = "Doctor ID is required.")]
-    [Display(Name = "Doctor ID")]
+    [Display(Name = "Doctor")]
     public Guid DoctorId { get; set; }
 
-    [Required(ErrorMessage = "Start time is required.")]
-    [Display(Name = "Start Time (UTC)")]
-    [DataType(DataType.DateTime)]
-    public DateTime StartTimeUtc { get; set; } = DateTime.UtcNow.Date.AddHours(9);
+    [Required(ErrorMessage = "Please select a date.")]
+    [DataType(DataType.Date)]
+    [Display(Name = "Appointment Date")]
+    public DateTime SelectedDate { get; set; } = DateTime.UtcNow.Date.AddDays(1);
 
-    [Required(ErrorMessage = "End time is required.")]
-    [Display(Name = "End Time (UTC)")]
-    [DataType(DataType.DateTime)]
-    public DateTime EndTimeUtc { get; set; } = DateTime.UtcNow.Date.AddHours(10);
+    // These are set after the patient selects a slot
+    public DateTime StartTimeUtc { get; set; }
+    public DateTime EndTimeUtc { get; set; }
 
     [Display(Name = "Reason for Visit")]
     [StringLength(500)]
@@ -47,6 +46,9 @@ public class AppointmentBookViewModel
 
     // Dropdown helpers
     public IReadOnlyList<DoctorResponse> AvailableDoctors { get; set; } = Array.Empty<DoctorResponse>();
+
+    // Available slots loaded via AJAX
+    public IReadOnlyList<TimeSlotDto> AvailableSlots { get; set; } = Array.Empty<TimeSlotDto>();
 }
 
 public class AppointmentCancelViewModel

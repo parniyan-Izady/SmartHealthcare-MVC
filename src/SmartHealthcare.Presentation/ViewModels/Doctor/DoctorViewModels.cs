@@ -108,3 +108,32 @@ public class DoctorDetailsViewModel
 {
     public DoctorResponse Doctor { get; set; } = null!;
 }
+
+public class DoctorScheduleViewModel
+{
+    public Guid DoctorId { get; set; }
+    public string DoctorName { get; set; } = string.Empty;
+    public IReadOnlyList<DoctorScheduleDto> Schedules { get; set; } = Array.Empty<DoctorScheduleDto>();
+}
+
+public class SetScheduleFormViewModel
+{
+    public Guid DoctorId { get; set; }
+
+    [Required]
+    [Display(Name = "Day of Week")]
+    public DayOfWeek DayOfWeek { get; set; }
+
+    [Required]
+    [Display(Name = "Start Time")]
+    public string StartTime { get; set; } = "08:00";
+
+    [Required]
+    [Display(Name = "End Time")]
+    public string EndTime { get; set; } = "13:00";
+
+    [Required]
+    [Range(5, 480, ErrorMessage = "Slot duration must be between 5 and 480 minutes.")]
+    [Display(Name = "Slot Duration (minutes)")]
+    public int SlotDurationMinutes { get; set; } = 20;
+}
