@@ -12,8 +12,9 @@ public class PatientRepository : GenericRepository<Patient>, IPatientRepository
 
     public async Task<Patient?> GetByNationalCodeAsync(string nationalCode, CancellationToken cancellationToken = default)
     {
+        var targetCode = new SmartHealthcare.Domain.ValueObjects.NationalCode(nationalCode);
         return await _dbContext.Patients
-            .FirstOrDefaultAsync(p => p.NationalCode == nationalCode && !p.IsDeleted, cancellationToken);
+            .FirstOrDefaultAsync(p => p.NationalCode == targetCode && !p.IsDeleted, cancellationToken);
     }
 
     public async Task<Patient?> GetByUserIdAsync(Guid userId, CancellationToken cancellationToken = default)
@@ -56,7 +57,7 @@ public class PatientRepository : GenericRepository<Patient>, IPatientRepository
             query = query.Where(p =>
                 p.FirstName.Contains(term) ||
                 p.LastName.Contains(term) ||
-                p.NationalCode.Contains(term) ||
+                p.NationalCode.Value.Contains(term) ||
                 p.PhoneNumber.Contains(term));
         }
 
