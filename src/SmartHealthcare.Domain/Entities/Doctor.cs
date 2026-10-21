@@ -1,5 +1,6 @@
 using SmartHealthcare.Domain.Common;
 using SmartHealthcare.Domain.Exceptions;
+using SmartHealthcare.Domain.ValueObjects;
 
 namespace SmartHealthcare.Domain.Entities;
 
@@ -12,7 +13,7 @@ public class Doctor : BaseEntity
     public string PhoneNumber { get; private set; } = default!;
     public string MedicalLicenseNumber { get; private set; } = default!;
     public string MedicalSpecialty { get; private set; } = default!;
-    public decimal ConsultationFee { get; private set; }
+    public Money ConsultationFee { get; private set; } = default!;
     public string OfficeAddress { get; private set; } = default!;
 
     public ICollection<Appointment> Appointments { get; private set; } = new List<Appointment>();
@@ -29,7 +30,7 @@ public class Doctor : BaseEntity
         string phoneNumber,
         string licenseNumber,
         string specialty,
-        decimal consultationFee,
+        Money consultationFee,
         string officeAddress)
     {
         if (string.IsNullOrWhiteSpace(licenseNumber))
@@ -37,10 +38,7 @@ public class Doctor : BaseEntity
             throw new InvalidMedicalLicenseNumberException();
         }
 
-        if (consultationFee < 0)
-        {
-            throw new InvalidConsultationFeeException(consultationFee);
-        }
+        ArgumentNullException.ThrowIfNull(consultationFee);
 
         IdentityUserId = identityUserId;
         FirstName = firstName;
@@ -53,6 +51,29 @@ public class Doctor : BaseEntity
         OfficeAddress = officeAddress;
     }
 
+    public Doctor(
+        Guid identityUserId,
+        string firstName,
+        string lastName,
+        string email,
+        string phoneNumber,
+        string licenseNumber,
+        string specialty,
+        decimal consultationFee,
+        string officeAddress)
+        : this(
+            identityUserId,
+            firstName,
+            lastName,
+            email,
+            phoneNumber,
+            licenseNumber,
+            specialty,
+            new Money(consultationFee),
+            officeAddress)
+    {
+    }
+
     public void UpdateProfile(string firstName, string lastName, string email, string phoneNumber)
     {
         FirstName = firstName;
@@ -62,16 +83,18 @@ public class Doctor : BaseEntity
         MarkUpdated();
     }
 
-    public void UpdateDetails(string specialty, decimal consultationFee, string officeAddress)
+    public void UpdateDetails(string specialty, Money consultationFee, string officeAddress)
     {
-        if (consultationFee < 0)
-        {
-            throw new InvalidConsultationFeeException(consultationFee);
-        }
+        ArgumentNullException.ThrowIfNull(consultationFee);
 
         MedicalSpecialty = specialty;
         ConsultationFee = consultationFee;
         OfficeAddress = officeAddress;
         MarkUpdated();
+    }
+
+    public void UpdateDetails(string specialty, decimal consultationFee, string officeAddress)
+    {
+        UpdateDetails(specialty, new Money(consultationFee), officeAddress);
     }
 }

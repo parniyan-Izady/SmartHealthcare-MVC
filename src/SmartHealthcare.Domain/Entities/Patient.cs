@@ -1,6 +1,7 @@
 using SmartHealthcare.Domain.Common;
 using SmartHealthcare.Domain.Enums;
 using SmartHealthcare.Domain.Exceptions;
+using SmartHealthcare.Domain.ValueObjects;
 
 namespace SmartHealthcare.Domain.Entities;
 
@@ -11,7 +12,7 @@ public class Patient : BaseEntity
     public string LastName { get; private set; } = default!;
     public string Email { get; private set; } = default!;
     public string PhoneNumber { get; private set; } = default!;
-    public string NationalCode { get; private set; } = default!;
+    public NationalCode NationalCode { get; private set; } = default!;
     public DateTime DateOfBirth { get; private set; }
     public Gender Gender { get; private set; }
     public string? MedicalInsuranceNumber { get; private set; }
@@ -27,15 +28,15 @@ public class Patient : BaseEntity
         string lastName,
         string email,
         string phoneNumber,
-        string nationalCode,
+        NationalCode nationalCode,
         DateTime dateOfBirth,
         Gender gender,
         string? insuranceNumber = null,
         string? bloodGroup = null)
     {
-        if (string.IsNullOrWhiteSpace(nationalCode) || nationalCode.Trim().Length != 10)
+        if (nationalCode is null)
         {
-            throw new InvalidNationalCodeException(nationalCode);
+            throw new ArgumentNullException(nameof(nationalCode));
         }
 
         if (dateOfBirth > DateTime.UtcNow)
@@ -53,6 +54,31 @@ public class Patient : BaseEntity
         Gender = gender;
         MedicalInsuranceNumber = insuranceNumber;
         BloodGroup = bloodGroup;
+    }
+
+    public Patient(
+        Guid identityUserId,
+        string firstName,
+        string lastName,
+        string email,
+        string phoneNumber,
+        string nationalCode,
+        DateTime dateOfBirth,
+        Gender gender,
+        string? insuranceNumber = null,
+        string? bloodGroup = null)
+        : this(
+            identityUserId,
+            firstName,
+            lastName,
+            email,
+            phoneNumber,
+            new NationalCode(nationalCode),
+            dateOfBirth,
+            gender,
+            insuranceNumber,
+            bloodGroup)
+    {
     }
 
     public void UpdateProfile(string firstName, string lastName, string email, string phoneNumber)
