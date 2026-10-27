@@ -28,6 +28,21 @@ public class DoctorRepository : GenericRepository<Doctor>, IDoctorRepository
             .FirstOrDefaultAsync(d => d.Id == id && !d.IsDeleted, cancellationToken);
     }
 
+    public async Task<Doctor?> GetWithSchedulesAsync(Guid id, CancellationToken cancellationToken = default)
+    {
+        return await _dbContext.Doctors
+            .Include(d => d.Schedules.Where(s => !s.IsDeleted))
+            .FirstOrDefaultAsync(d => d.Id == id && !d.IsDeleted, cancellationToken);
+    }
+
+    public async Task<Doctor?> GetWithSchedulesAndTimeOffsAsync(Guid id, CancellationToken cancellationToken = default)
+    {
+        return await _dbContext.Doctors
+            .Include(d => d.Schedules.Where(s => !s.IsDeleted))
+            .Include(d => d.TimeOffs.Where(t => !t.IsDeleted))
+            .FirstOrDefaultAsync(d => d.Id == id && !d.IsDeleted, cancellationToken);
+    }
+
     public async Task<IReadOnlyList<Doctor>> SearchBySpecialtyAsync(string specialty, CancellationToken cancellationToken = default)
     {
         return await _dbContext.Doctors

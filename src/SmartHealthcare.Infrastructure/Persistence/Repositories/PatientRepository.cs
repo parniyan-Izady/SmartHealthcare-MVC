@@ -58,7 +58,7 @@ public class PatientRepository : GenericRepository<Patient>, IPatientRepository
                 p.FirstName.Contains(term) ||
                 p.LastName.Contains(term) ||
                 p.NationalCode.Value.Contains(term) ||
-                p.PhoneNumber.Contains(term));
+                p.PhoneNumber.Value.Contains(term));
         }
 
         return await query

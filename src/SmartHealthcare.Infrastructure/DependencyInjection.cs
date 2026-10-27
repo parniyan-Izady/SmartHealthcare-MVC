@@ -19,11 +19,9 @@ public static class DependencyInjection
         var connectionString = configuration.GetConnectionString("DefaultConnection") 
             ?? "Server=localhost;Database=SmartHealthcareDb;Trusted_Connection=True;TrustServerCertificate=True;";
 
-        // EF Core Registration
         services.AddDbContext<ApplicationDbContext>(options =>
             options.UseSqlServer(connectionString));
 
-        // ASP.NET Core Identity Registration
         services.AddIdentity<ApplicationUser, IdentityRole<Guid>>(options =>
         {
             options.Password.RequireDigit = true;
@@ -41,19 +39,16 @@ public static class DependencyInjection
         services.AddScoped<ICurrentUserService, CurrentUserService>();
         services.AddScoped<ApplicationDbSeeder>();
 
-        // Email & Notification Services
         services.Configure<SmartHealthcare.Infrastructure.Services.EmailSettings>(
             configuration.GetSection("EmailSettings"));
         services.AddScoped<IEmailSender, SmartHealthcare.Infrastructure.Services.EmailSender>();
         services.AddScoped<INotificationSender>(sp => sp.GetRequiredService<IEmailSender>());
 
-        // Repositories & Unit Of Work
         services.AddScoped(typeof(IGenericRepository<>), typeof(GenericRepository<>));
         services.AddScoped<IUnitOfWork, UnitOfWork>();
         services.AddScoped<IPatientRepository, PatientRepository>();
         services.AddScoped<IDoctorRepository, DoctorRepository>();
         services.AddScoped<IAppointmentRepository, AppointmentRepository>();
-        services.AddScoped<IDoctorScheduleRepository, DoctorScheduleRepository>();
 
         return services;
     }
