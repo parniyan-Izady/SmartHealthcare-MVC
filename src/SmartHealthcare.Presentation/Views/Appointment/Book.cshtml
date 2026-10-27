@@ -1,4 +1,4 @@
-@model SmartHealthcare.Presentation.ViewModels.Appointment.AppointmentBookViewModel
+﻿@model SmartHealthcare.Presentation.ViewModels.Appointment.AppointmentBookViewModel
 @{
     ViewData["Title"] = "Book Appointment";
 }
@@ -19,7 +19,6 @@
 
             <div asp-validation-summary="ModelOnly" class="p-3 bg-red-50 border border-red-200 text-red-700 text-xs rounded-xl"></div>
 
-            <!-- Patient -->
             @if (User.IsInRole("Patient"))
             {
                 <input type="hidden" asp-for="PatientId" />
@@ -37,7 +36,6 @@
                 </div>
             }
 
-            <!-- Doctor -->
             <div>
                 <label asp-for="DoctorId" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">Select Doctor</label>
                 <select asp-for="DoctorId" id="doctorSelect" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 bg-white">
@@ -50,7 +48,6 @@
                 <span asp-validation-for="DoctorId" class="text-xs text-red-600 mt-1 block"></span>
             </div>
 
-            <!-- Date Picker -->
             <div>
                 <label asp-for="SelectedDate" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">Appointment Date</label>
                 <input asp-for="SelectedDate" type="date" id="dateSelect"
@@ -60,7 +57,6 @@
                 <span asp-validation-for="SelectedDate" class="text-xs text-red-600 mt-1 block"></span>
             </div>
 
-            <!-- Slot Picker -->
             <div>
                 <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-2">Available Time Slots</label>
                 <div id="slotsContainer" class="min-h-[80px] rounded-xl border border-slate-200 p-4 bg-slate-50">
@@ -68,17 +64,14 @@
                 </div>
             </div>
 
-            <!-- Hidden fields for selected slot -->
             <input type="hidden" asp-for="StartTimeUtc" id="startTimeUtc" />
             <input type="hidden" asp-for="EndTimeUtc" id="endTimeUtc" />
 
-            <!-- Selected slot display -->
             <div id="selectedSlotDisplay" class="hidden p-3 bg-teal-50 border border-teal-200 rounded-xl text-sm text-teal-800 flex items-center gap-2">
                 <i class="fa-solid fa-clock text-teal-600"></i>
                 <span id="selectedSlotText">No slot selected</span>
             </div>
 
-            <!-- Reason -->
             <div>
                 <label asp-for="ReasonForVisit" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">Reason for Visit</label>
                 <textarea asp-for="ReasonForVisit" rows="3" placeholder="Symptoms, checkup notes..."
@@ -197,20 +190,17 @@
 
         slotsContainer.innerHTML = html;
 
-        // Wire up slot buttons
         slotsContainer.querySelectorAll('.slot-btn').forEach(btn => {
             btn.addEventListener('click', () => selectSlot(btn));
         });
     }
 
     function selectSlot(btn) {
-        // Deselect previously selected
         slotsContainer.querySelectorAll('.slot-btn').forEach(b => {
             b.classList.remove('ring-2', 'ring-teal-500', 'bg-teal-50', 'border-teal-500', 'text-teal-700');
             b.classList.add('bg-green-50', 'border-green-300', 'text-green-700');
         });
 
-        // Select clicked
         btn.classList.remove('bg-green-50', 'border-green-300', 'text-green-700');
         btn.classList.add('ring-2', 'ring-teal-500', 'bg-teal-50', 'border-teal-500', 'text-teal-700');
 
@@ -224,7 +214,6 @@
     doctorSelect.addEventListener('change', tryLoadSlots);
     dateSelect.addEventListener('change', tryLoadSlots);
 
-    // Initial load if a doctor is already selected
     if (doctorSelect.value) {
         tryLoadSlots();
     }

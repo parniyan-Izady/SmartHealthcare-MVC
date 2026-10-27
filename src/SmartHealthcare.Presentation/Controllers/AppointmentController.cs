@@ -117,23 +117,94 @@ public class AppointmentController : Controller
 
     [HttpGet]
     [Authorize(Roles = "SuperAdmin,Admin,Patient,Receptionist")]
-    public async Task<IActionResult> Book(Guid? doctorId, CancellationToken ct)
+    public async Task<IActionResult> Book(Guid? doctorId, Guid? patientId, CancellationToken ct)
     {
-        var doctorsResult = await _sender.Send(new GetPagedDoctorsQuery(PageSize: 100, IsActive: true), ct);
-
         var model = new AppointmentBookViewModel
         {
-            AvailableDoctors = doctorsResult.Items,
             DoctorId = doctorId ?? Guid.Empty,
             SelectedDate = DateTime.UtcNow.Date.AddDays(1)
         };
 
-        if (_currentUserService.IsInRole(UserRole.Patient) && _currentUserService.PatientId.HasValue)
+        if (_currentUserService.IsInRole(UserRole.Patient))
         {
-            model.PatientId = _currentUserService.PatientId.Value;
+            if (_currentUserService.PatientId.HasValue)
+            {
+                model.PatientId = _currentUserService.PatientId.Value;
+            }
+        }
+        else if (patientId.HasValue)
+        {
+            model.PatientId = patientId.Value;
         }
 
+        await PopulateAvailableDoctorsAsync(model, ct);
         return View(model);
+    }
+
+    [HttpPost]
+    [Authorize(Roles = "SuperAdmin,Admin,Patient,Receptionist")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Book(AppointmentBookViewModel model, CancellationToken ct)
+    {
+        try
+        {
+            if (_currentUserService.IsInRole(UserRole.Patient))
+            {
+                if (!_currentUserService.PatientId.HasValue)
+                {
+                    ModelState.AddModelError(string.Empty, "Patient profile not found for the current account.");
+                    await PopulateAvailableDoctorsAsync(model, ct);
+                    return View(model);
+                }
+                model.PatientId = _currentUserService.PatientId.Value;
+            }
+
+            if (!ModelState.IsValid)
+            {
+                await PopulateAvailableDoctorsAsync(model, ct);
+                return View(model);
+            }
+
+            var command = new BookAppointmentCommand(
+                model.PatientId,
+                model.DoctorId,
+                model.StartTimeUtc,
+                model.EndTimeUtc,
+                model.ReasonForVisit
+            );
+
+            var appointment = await _sender.Send(command, ct);
+            TempData["SuccessMessage"] = "Appointment booked successfully!";
+            return RedirectToAction(nameof(Details), new { id = appointment.Id });
+        }
+        catch (ValidationException ex)
+        {
+            foreach (var error in ex.Errors)
+            {
+                ModelState.AddModelError(error.PropertyName, error.ErrorMessage);
+            }
+            await PopulateAvailableDoctorsAsync(model, ct);
+            return View(model);
+        }
+        catch (ForbiddenAccessException ex)
+        {
+            ModelState.AddModelError(string.Empty, ex.Message);
+            await PopulateAvailableDoctorsAsync(model, ct);
+            return View(model);
+        }
+        catch (DomainException ex)
+        {
+            ModelState.AddModelError(string.Empty, ex.Message);
+            await PopulateAvailableDoctorsAsync(model, ct);
+            return View(model);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error booking appointment.");
+            ModelState.AddModelError(string.Empty, "An error occurred while booking the appointment.");
+            await PopulateAvailableDoctorsAsync(model, ct);
+            return View(model);
+        }
     }
 
     [HttpGet]
@@ -164,71 +235,6 @@ public class AppointmentController : Controller
     }
 
     [HttpPost]
-    [Authorize(Roles = "SuperAdmin,Admin,Patient,Receptionist")]
-    [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Book(AppointmentBookViewModel model, CancellationToken ct)
-    {
-        try
-        {
-            if (_currentUserService.IsInRole(UserRole.Patient))
-            {
-                if (!_currentUserService.PatientId.HasValue)
-                {
-                    ModelState.AddModelError(string.Empty, "Patient profile not found for the current account.");
-                    var doctors = await _sender.Send(new GetPagedDoctorsQuery(PageSize: 100, IsActive: true), ct);
-                    model.AvailableDoctors = doctors.Items;
-                    return View(model);
-                }
-                model.PatientId = _currentUserService.PatientId.Value;
-            }
-
-            var command = new BookAppointmentCommand(
-                model.PatientId,
-                model.DoctorId,
-                model.StartTimeUtc,
-                model.EndTimeUtc,
-                model.ReasonForVisit
-            );
-
-            var appointment = await _sender.Send(command, ct);
-            TempData["SuccessMessage"] = "Appointment booked successfully!";
-            return RedirectToAction(nameof(Details), new { id = appointment.Id });
-        }
-        catch (ValidationException ex)
-        {
-            foreach (var error in ex.Errors)
-            {
-                ModelState.AddModelError(error.PropertyName, error.ErrorMessage);
-            }
-            var doctorsResult = await _sender.Send(new GetPagedDoctorsQuery(PageSize: 100, IsActive: true), ct);
-            model.AvailableDoctors = doctorsResult.Items;
-            return View(model);
-        }
-        catch (ForbiddenAccessException ex)
-        {
-            ModelState.AddModelError(string.Empty, ex.Message);
-            var doctorsResult = await _sender.Send(new GetPagedDoctorsQuery(PageSize: 100, IsActive: true), ct);
-            model.AvailableDoctors = doctorsResult.Items;
-            return View(model);
-        }
-        catch (DomainException ex)
-        {
-            ModelState.AddModelError(string.Empty, ex.Message);
-            var doctorsResult = await _sender.Send(new GetPagedDoctorsQuery(PageSize: 100, IsActive: true), ct);
-            model.AvailableDoctors = doctorsResult.Items;
-            return View(model);
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Error booking appointment.");
-            ModelState.AddModelError(string.Empty, "An error occurred while booking the appointment.");
-            var doctorsResult = await _sender.Send(new GetPagedDoctorsQuery(PageSize: 100, IsActive: true), ct);
-            model.AvailableDoctors = doctorsResult.Items;
-            return View(model);
-        }
-    }
-
-    [HttpPost]
     [Authorize(Roles = "SuperAdmin,Admin,Doctor,Patient,Receptionist")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Cancel(Guid id, string reason, CancellationToken ct)
@@ -240,11 +246,11 @@ public class AppointmentController : Controller
             if (!cancelled)
             {
                 TempData["ErrorMessage"] = $"Appointment with ID '{id}' was not found.";
+                return RedirectToAction(nameof(Index));
             }
-            else
-            {
-                TempData["SuccessMessage"] = "Appointment cancelled successfully.";
-            }
+
+            TempData["SuccessMessage"] = "Appointment cancelled successfully.";
+            return RedirectToAction(nameof(Details), new { id });
         }
         catch (ValidationException ex)
         {
@@ -279,11 +285,11 @@ public class AppointmentController : Controller
             if (!completed)
             {
                 TempData["ErrorMessage"] = $"Appointment with ID '{id}' was not found.";
+                return RedirectToAction(nameof(Index));
             }
-            else
-            {
-                TempData["SuccessMessage"] = "Appointment marked as completed.";
-            }
+
+            TempData["SuccessMessage"] = "Appointment marked as completed.";
+            return RedirectToAction(nameof(Details), new { id });
         }
         catch (ValidationException ex)
         {
@@ -318,11 +324,11 @@ public class AppointmentController : Controller
             if (!updated)
             {
                 TempData["ErrorMessage"] = $"Appointment with ID '{id}' was not found.";
+                return RedirectToAction(nameof(Index));
             }
-            else
-            {
-                TempData["SuccessMessage"] = "Appointment marked as No-Show.";
-            }
+
+            TempData["SuccessMessage"] = "Appointment marked as No-Show.";
+            return RedirectToAction(nameof(Details), new { id });
         }
         catch (ForbiddenAccessException ex)
         {
@@ -339,5 +345,11 @@ public class AppointmentController : Controller
         }
 
         return RedirectToAction(nameof(Details), new { id });
+    }
+
+    private async Task PopulateAvailableDoctorsAsync(AppointmentBookViewModel model, CancellationToken ct)
+    {
+        var doctorsResult = await _sender.Send(new GetPagedDoctorsQuery(PageSize: 100, IsActive: true), ct);
+        model.AvailableDoctors = doctorsResult.Items;
     }
 }

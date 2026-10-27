@@ -1,4 +1,4 @@
-using System.ComponentModel.DataAnnotations;
+﻿using System.ComponentModel.DataAnnotations;
 using SmartHealthcare.Application.DTOs;
 
 namespace SmartHealthcare.Presentation.ViewModels.Appointment;
@@ -36,7 +36,6 @@ public class AppointmentBookViewModel
     [Display(Name = "Appointment Date")]
     public DateTime SelectedDate { get; set; } = DateTime.UtcNow.Date.AddDays(1);
 
-    // These are set after the patient selects a slot
     public DateTime StartTimeUtc { get; set; }
     public DateTime EndTimeUtc { get; set; }
 
@@ -44,10 +43,8 @@ public class AppointmentBookViewModel
     [StringLength(500)]
     public string? ReasonForVisit { get; set; }
 
-    // Dropdown helpers
     public IReadOnlyList<DoctorResponse> AvailableDoctors { get; set; } = Array.Empty<DoctorResponse>();
 
-    // Available slots loaded via AJAX
     public IReadOnlyList<TimeSlotDto> AvailableSlots { get; set; } = Array.Empty<TimeSlotDto>();
 }
 

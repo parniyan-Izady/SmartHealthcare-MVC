@@ -1,4 +1,4 @@
-@model AppointmentDetailsViewModel
+﻿@model AppointmentDetailsViewModel
 @{
     ViewData["Title"] = "Appointment Details";
 }
@@ -8,7 +8,6 @@
         <i class="fa-solid fa-arrow-left"></i> Back to Appointments
     </a>
 
-    <!-- Appointment Overview Card -->
     <div class="bg-white p-8 rounded-2xl border border-slate-200 shadow-sm space-y-6">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-6">
             <div>
@@ -57,7 +56,6 @@
             </div>
         </div>
 
-        <!-- Action Buttons (Complete / Cancel) -->
         @if (Model.Appointment.Status == "Scheduled")
         {
             <div class="pt-6 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-4">
@@ -79,7 +77,6 @@
                     </div>
                 }
 
-                <!-- Cancel with reason prompt -->
                 <form asp-action="Cancel" asp-route-id="@Model.Appointment.Id" method="post" class="w-full sm:w-auto flex items-center gap-2">
                     @Html.AntiForgeryToken()
                     <input type="text" name="reason" placeholder="Cancellation reason..." required
