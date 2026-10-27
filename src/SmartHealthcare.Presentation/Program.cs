@@ -1,17 +1,15 @@
-using Microsoft.AspNetCore.Authentication.Cookies;
+﻿using Microsoft.AspNetCore.Authentication.Cookies;
 using SmartHealthcare.Application;
 using SmartHealthcare.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Add MVC Services to Container
 builder.Services.AddControllersWithViews();
 builder.Services.AddHttpContextAccessor();
 
 builder.Services.AddApplicationServices();
 builder.Services.AddInfrastructureServices(builder.Configuration);
 
-// Add Cookie Authentication for MVC
 builder.Services.AddAuthentication(options =>
 {
     options.DefaultScheme = CookieAuthenticationDefaults.AuthenticationScheme;
@@ -30,14 +28,12 @@ builder.Services.AddAuthorization();
 
 var app = builder.Build();
 
-// Seed Database (Roles & SuperAdmin)
 using (var scope = app.Services.CreateScope())
 {
     var seeder = scope.ServiceProvider.GetRequiredService<SmartHealthcare.Infrastructure.Persistence.DbContext.ApplicationDbSeeder>();
     await seeder.SeedAsync();
 }
 
-// Configure HTTP Request Pipeline
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Home/Error");
@@ -55,6 +51,10 @@ app.UseRouting();
 
 app.UseAuthentication();
 app.UseAuthorization();
+
+app.MapControllerRoute(
+    name: "areas",
+    pattern: "{area:exists}/{controller=Dashboard}/{action=Index}/{id?}");
 
 app.MapControllerRoute(
     name: "default",

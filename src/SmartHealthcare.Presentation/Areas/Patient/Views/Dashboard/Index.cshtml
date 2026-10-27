@@ -1,0 +1,85 @@
+﻿@model List<AppointmentResponse>
+@{
+    ViewData["Title"] = "My Appointments & Health Portal";
+}
+
+<div class="space-y-8">
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-gradient-to-r from-teal-700 to-cyan-900 rounded-2xl p-6 sm:p-8 text-white shadow-lg shadow-teal-900/10">
+        <div>
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 text-teal-100 text-xs font-semibold mb-2 backdrop-blur-sm border border-white/20">
+                <i class="fa-solid fa-user-check"></i> Patient Health Portal
+            </div>
+            <h1 class="text-2xl sm:text-3xl font-bold tracking-tight">Welcome, @User.Identity?.Name</h1>
+            <p class="text-teal-100 text-sm mt-1">Review your upcoming medical appointments, consultation details, and doctor schedules.</p>
+        </div>
+        <div class="flex items-center gap-3">
+            <a asp-area="" asp-controller="Appointment" asp-action="Book" class="px-5 py-2.5 bg-white text-teal-900 hover:bg-teal-50 font-semibold rounded-xl text-sm transition shadow-sm flex items-center gap-2">
+                <i class="fa-solid fa-calendar-plus text-teal-700"></i> Book New Appointment
+            </a>
+            <a asp-area="" asp-controller="Doctor" asp-action="Index" class="px-4 py-2.5 bg-white/10 hover:bg-white/20 text-white font-medium rounded-xl text-sm transition backdrop-blur-sm border border-white/10 flex items-center gap-2">
+                <i class="fa-solid fa-user-doctor"></i> Browse Doctors
+            </a>
+        </div>
+    </div>
+
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="p-6 border-b border-slate-100 flex items-center justify-between">
+            <div class="flex items-center gap-2">
+                <i class="fa-solid fa-calendar-check text-teal-600 text-lg"></i>
+                <h2 class="font-bold text-slate-900 text-lg">My Reserved Appointments</h2>
+            </div>
+            <span class="text-xs font-medium text-slate-500">@Model.Count bookings total</span>
+        </div>
+
+        <div class="p-6 divide-y divide-slate-100">
+            @if (!Model.Any())
+            {
+                <div class="py-12 text-center text-slate-400">
+                    <div class="w-16 h-16 rounded-full bg-teal-50 text-teal-600 flex items-center justify-center mx-auto mb-3">
+                        <i class="fa-regular fa-calendar-days text-2xl"></i>
+                    </div>
+                    <p class="font-medium text-slate-700">You don't have any appointments scheduled yet.</p>
+                    <p class="text-xs text-slate-400 mt-1">Select a specialist doctor and book your consultation in minutes.</p>
+                    <a asp-area="" asp-controller="Appointment" asp-action="Book" class="mt-4 inline-flex items-center gap-2 px-4 py-2 bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold rounded-xl transition shadow-sm">
+                        <i class="fa-solid fa-plus text-xs"></i> Book an Appointment
+                    </a>
+                </div>
+            }
+            else
+            {
+                <div class="space-y-4">
+                    @foreach (var appt in Model)
+                    {
+                        <div class="p-4 rounded-xl border border-slate-200/80 hover:border-teal-200 bg-slate-50/50 hover:bg-teal-50/30 transition flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                            <div class="flex items-start gap-4">
+                                <div class="w-12 h-12 rounded-xl bg-teal-100/60 text-teal-700 flex items-center justify-center text-xl shrink-0">
+                                    <i class="fa-solid fa-stethoscope"></i>
+                                </div>
+                                <div>
+                                    <h3 class="font-bold text-slate-900 text-base">Dr. @appt.DoctorName</h3>
+                                    <p class="text-xs text-slate-500 mt-0.5 flex items-center gap-2">
+                                        <span><i class="fa-regular fa-clock text-slate-400"></i> @appt.StartUtc.ToString("dddd, MMM dd, yyyy HH:mm") UTC</span>
+                                    </p>
+                                    @if (!string.IsNullOrWhiteSpace(appt.ReasonForVisit))
+                                    {
+                                        <p class="text-xs text-slate-600 mt-1 italic">Reason: @appt.ReasonForVisit</p>
+                                    }
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-3">
+                                <span class="px-3 py-1 text-xs font-semibold rounded-full 
+                                    @(appt.Status == "Scheduled" ? "bg-blue-100 text-blue-800" :
+                                      appt.Status == "Completed" ? "bg-emerald-100 text-emerald-800" : "bg-red-100 text-red-800")">
+                                    @appt.Status
+                                </span>
+                                <a asp-area="" asp-controller="Appointment" asp-action="Details" asp-route-id="@appt.Id" class="px-3.5 py-1.5 bg-white border border-slate-200 hover:border-teal-300 text-slate-700 hover:text-teal-700 text-xs font-medium rounded-lg transition shadow-sm">
+                                    View Details
+                                </a>
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+</div>

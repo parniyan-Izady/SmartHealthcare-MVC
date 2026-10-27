@@ -1,0 +1,141 @@
+@model SmartHealthcare.Presentation.ViewModels.Patient.CreatePatientViewModel
+@{
+    ViewData["Title"] = "Register New Patient";
+}
+
+<div class="max-w-3xl mx-auto space-y-6">
+    <div class="flex items-center gap-2 text-sm text-slate-500">
+        <a asp-action="Index" class="hover:text-teal-600 transition">Patient Directory</a>
+        <i class="fa-solid fa-chevron-right text-xs text-slate-400"></i>
+        <span class="text-slate-800 font-medium">Register Patient</span>
+    </div>
+
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 sm:p-8">
+        <div class="flex items-center gap-3 pb-6 border-b border-slate-100">
+            <div class="w-12 h-12 rounded-xl bg-teal-50 text-teal-600 flex items-center justify-center text-xl">
+                <i class="fa-solid fa-hospital-user"></i>
+            </div>
+            <div>
+                <h1 class="text-xl font-bold text-slate-900 tracking-tight">Register New Patient</h1>
+                <p class="text-slate-500 text-sm">Create clinical patient profile and portal login credentials</p>
+            </div>
+        </div>
+
+        <form asp-action="Create" method="post" class="space-y-6 mt-6">
+            @Html.AntiForgeryToken()
+
+            <div asp-validation-summary="ModelOnly" class="p-4 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm"></div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                <div>
+                    <label asp-for="FirstName" class="block text-sm font-semibold text-slate-700 mb-1.5"></label>
+                    <input asp-for="FirstName" placeholder="e.g. John"
+                           class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-teal-500" />
+                    <span asp-validation-for="FirstName" class="text-xs text-red-600 mt-1 block"></span>
+                </div>
+
+                <div>
+                    <label asp-for="LastName" class="block text-sm font-semibold text-slate-700 mb-1.5"></label>
+                    <input asp-for="LastName" placeholder="e.g. Doe"
+                           class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-teal-500" />
+                    <span asp-validation-for="LastName" class="text-xs text-red-600 mt-1 block"></span>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                <div>
+                    <label asp-for="NationalCode" class="block text-sm font-semibold text-slate-700 mb-1.5"></label>
+                    <input asp-for="NationalCode" maxlength="10" placeholder="10-digit national code"
+                           class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-teal-500" />
+                    <span asp-validation-for="NationalCode" class="text-xs text-red-600 mt-1 block"></span>
+                </div>
+
+                <div>
+                    <label asp-for="DateOfBirth" class="block text-sm font-semibold text-slate-700 mb-1.5"></label>
+                    <input asp-for="DateOfBirth" type="date"
+                           class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-teal-500 bg-white" />
+                    <span asp-validation-for="DateOfBirth" class="text-xs text-red-600 mt-1 block"></span>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                <div>
+                    <label asp-for="Gender" class="block text-sm font-semibold text-slate-700 mb-1.5"></label>
+                    <select asp-for="Gender" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-teal-500 bg-white">
+                        <option value="1">Male</option>
+                        <option value="2">Female</option>
+                        <option value="3">Other</option>
+                    </select>
+                    <span asp-validation-for="Gender" class="text-xs text-red-600 mt-1 block"></span>
+                </div>
+
+                <div>
+                    <label asp-for="BloodGroup" class="block text-sm font-semibold text-slate-700 mb-1.5"></label>
+                    <select asp-for="BloodGroup" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-teal-500 bg-white">
+                        <option value="">Unknown / Not Provided</option>
+                        <option value="A+">A+</option>
+                        <option value="A-">A-</option>
+                        <option value="B+">B+</option>
+                        <option value="B-">B-</option>
+                        <option value="AB+">AB+</option>
+                        <option value="AB-">AB-</option>
+                        <option value="O+">O+</option>
+                        <option value="O-">O-</option>
+                    </select>
+                    <span asp-validation-for="BloodGroup" class="text-xs text-red-600 mt-1 block"></span>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                <div>
+                    <label asp-for="PhoneNumber" class="block text-sm font-semibold text-slate-700 mb-1.5"></label>
+                    <input asp-for="PhoneNumber" type="tel" placeholder="09123456789"
+                           class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-teal-500" />
+                    <span asp-validation-for="PhoneNumber" class="text-xs text-red-600 mt-1 block"></span>
+                </div>
+
+                <div>
+                    <label asp-for="MedicalInsuranceNumber" class="block text-sm font-semibold text-slate-700 mb-1.5"></label>
+                    <input asp-for="MedicalInsuranceNumber" placeholder="e.g. INS-984712 (Optional)"
+                           class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-teal-500" />
+                    <span asp-validation-for="MedicalInsuranceNumber" class="text-xs text-red-600 mt-1 block"></span>
+                </div>
+            </div>
+
+            <div class="pt-4 border-t border-slate-100">
+                <h2 class="text-sm font-bold text-slate-900 mb-3 flex items-center gap-2">
+                    <i class="fa-solid fa-key text-teal-600 text-xs"></i> Portal Login Credentials
+                </h2>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                    <div>
+                        <label asp-for="Email" class="block text-sm font-semibold text-slate-700 mb-1.5"></label>
+                        <input asp-for="Email" type="email" placeholder="patient@example.com"
+                               class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-teal-500" />
+                        <span asp-validation-for="Email" class="text-xs text-red-600 mt-1 block"></span>
+                    </div>
+
+                    <div>
+                        <label asp-for="Password" class="block text-sm font-semibold text-slate-700 mb-1.5"></label>
+                        <input asp-for="Password" type="password" placeholder="••••••••"
+                               class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-teal-500" />
+                        <span asp-validation-for="Password" class="text-xs text-red-600 mt-1 block"></span>
+                        <p class="text-xs text-slate-400 mt-1">Temporary password (min 8 characters).</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="pt-6 border-t border-slate-100 flex items-center justify-end gap-3">
+                <a asp-action="Index" class="px-5 py-2.5 rounded-xl border border-slate-200 text-slate-600 text-sm font-medium hover:bg-slate-50 transition">
+                    Cancel
+                </a>
+                <button type="submit" class="px-5 py-2.5 bg-teal-600 hover:bg-teal-700 text-white text-sm font-medium rounded-xl shadow-sm transition flex items-center gap-2">
+                    <i class="fa-solid fa-user-plus text-xs"></i> Register Patient
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+}

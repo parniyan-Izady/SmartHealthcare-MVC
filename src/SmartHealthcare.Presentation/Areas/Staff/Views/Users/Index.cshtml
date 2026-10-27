@@ -1,10 +1,9 @@
-@model SmartHealthcare.Presentation.ViewModels.Staff.StaffListViewModel
+﻿@model SmartHealthcare.Presentation.ViewModels.Staff.StaffListViewModel
 @{
     ViewData["Title"] = "Staff Management";
 }
 
 <div class="space-y-6">
-    <!-- Header with Action -->
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
             <div class="flex items-center gap-2">
@@ -34,7 +33,6 @@
         </div>
     </div>
 
-    <!-- Alert / Permissions Info -->
     <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 flex items-start gap-3 text-sm text-slate-600">
         <div class="p-2 bg-white rounded-lg border border-slate-200 text-teal-600">
             <i class="fa-solid fa-shield-halved text-base"></i>
@@ -52,7 +50,6 @@
         </div>
     </div>
 
-    <!-- Staff Table -->
     <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
         <div class="overflow-x-auto">
             <table class="w-full text-left border-collapse">
@@ -132,21 +129,18 @@
                             </td>
                             <td class="py-4 px-6 text-right">
                                 <div class="inline-flex items-center gap-1">
-                                    <!-- Edit Details -->
                                     <a asp-action="Edit" asp-route-id="@member.Id" 
                                        class="p-2 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition" 
                                        title="Edit Profile">
                                         <i class="fa-regular fa-pen-to-square"></i>
                                     </a>
 
-                                    <!-- Reset Password -->
                                     <a asp-action="ResetPassword" asp-route-id="@member.Id" 
                                        class="p-2 rounded-lg text-slate-500 hover:text-amber-600 hover:bg-amber-50 transition" 
                                        title="Reset Password">
                                         <i class="fa-solid fa-key"></i>
                                     </a>
 
-                                    <!-- Toggle Status (Activate / Deactivate) -->
                                     <form asp-action="ToggleStatus" asp-route-id="@member.Id" method="post" class="inline">
                                         @Html.AntiForgeryToken()
                                         <button type="submit" 
@@ -157,7 +151,6 @@
                                         </button>
                                     </form>
 
-                                    <!-- Delete Staff -->
                                     <form asp-action="Delete" asp-route-id="@member.Id" method="post" class="inline">
                                         @Html.AntiForgeryToken()
                                         <button type="submit" 

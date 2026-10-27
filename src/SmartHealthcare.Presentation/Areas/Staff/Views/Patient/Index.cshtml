@@ -9,9 +9,16 @@
             <h1 class="text-2xl font-bold text-slate-900 tracking-tight">Patient Directory & Analytics</h1>
             <p class="text-slate-500 text-sm mt-0.5">High-performance Dapper reports for patient medical activity</p>
         </div>
+        @if (User.IsInRole("SuperAdmin") || User.IsInRole("Admin") || User.IsInRole("Receptionist"))
+        {
+            <div class="flex items-center gap-3">
+                <a asp-action="Create" class="inline-flex items-center gap-2 px-4 py-2.5 bg-teal-600 hover:bg-teal-700 text-white text-sm font-medium rounded-xl shadow-sm transition">
+                    <i class="fa-solid fa-user-plus text-xs"></i> Register Patient
+                </a>
+            </div>
+        }
     </div>
 
-    <!-- Search Form -->
     <form method="get" asp-action="Index" class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-col sm:flex-row gap-3">
         <div class="flex-1 relative">
             <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400">
@@ -31,7 +38,6 @@
         }
     </form>
 
-    <!-- Table of Patient Reports -->
     <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
         @if (!Model.Reports.Any())
         {
@@ -39,6 +45,14 @@
                 <i class="fa-solid fa-hospital-user text-4xl text-slate-300 mb-3"></i>
                 <h3 class="font-bold text-slate-800 text-base">No patient records found</h3>
                 <p class="text-slate-500 text-sm mt-1">Try adjusting search query or register new patients.</p>
+                @if (User.IsInRole("SuperAdmin") || User.IsInRole("Admin") || User.IsInRole("Receptionist"))
+                {
+                    <div class="mt-4">
+                        <a asp-action="Create" class="inline-flex items-center gap-2 px-4 py-2 bg-teal-600 hover:bg-teal-700 text-white text-sm font-medium rounded-xl shadow-sm transition">
+                            <i class="fa-solid fa-user-plus text-xs"></i> Register First Patient
+                        </a>
+                    </div>
+                }
             </div>
         }
         else
@@ -82,7 +96,7 @@
                                     @(patient.LastAppointmentDateUtc?.ToString("yyyy-MM-dd HH:mm") ?? "No visits yet")
                                 </td>
                                 <td class="py-3.5 px-4 text-right">
-                                    <a asp-controller="Appointment" asp-action="Book" 
+                                    <a asp-area="" asp-controller="Appointment" asp-action="Book" asp-route-patientId="@patient.PatientId"
                                        class="px-3 py-1.5 bg-teal-50 hover:bg-teal-100 text-teal-700 rounded-lg text-xs font-semibold transition">
                                         Book Visit
                                     </a>

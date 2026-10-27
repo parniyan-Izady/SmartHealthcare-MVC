@@ -15,19 +15,20 @@ using SmartHealthcare.Domain.Enums;
 using SmartHealthcare.Domain.Exceptions;
 using SmartHealthcare.Presentation.ViewModels.Staff;
 
-namespace SmartHealthcare.Presentation.Controllers;
+namespace SmartHealthcare.Presentation.Areas.Staff.Controllers;
 
+[Area("Staff")]
 [Authorize(Roles = "SuperAdmin,Admin")]
-public class StaffController : Controller
+public class UsersController : Controller
 {
     private readonly ISender _sender;
     private readonly ICurrentUserService _currentUserService;
-    private readonly ILogger<StaffController> _logger;
+    private readonly ILogger<UsersController> _logger;
 
-    public StaffController(
+    public UsersController(
         ISender sender,
         ICurrentUserService currentUserService,
-        ILogger<StaffController> logger)
+        ILogger<UsersController> logger)
     {
         _sender = sender;
         _currentUserService = currentUserService;
@@ -107,9 +108,40 @@ public class StaffController : Controller
             }
             return View(model);
         }
+        catch (DuplicateEmailException ex)
+        {
+            ModelState.AddModelError(nameof(model.Email), ex.Message);
+            return View(model);
+        }
         catch (ForbiddenAccessException ex)
         {
             ModelState.AddModelError(nameof(model.Role), ex.Message);
+            return View(model);
+        }
+        catch (StaffOperationException ex)
+        {
+            if (ex.Errors.Any())
+            {
+                foreach (var err in ex.Errors)
+                {
+                    if (err.Contains("Password", StringComparison.OrdinalIgnoreCase))
+                    {
+                        ModelState.AddModelError(nameof(model.Password), err);
+                    }
+                    else if (err.Contains("Email", StringComparison.OrdinalIgnoreCase) || err.Contains("UserName", StringComparison.OrdinalIgnoreCase))
+                    {
+                        ModelState.AddModelError(nameof(model.Email), err);
+                    }
+                    else
+                    {
+                        ModelState.AddModelError(string.Empty, err);
+                    }
+                }
+            }
+            else
+            {
+                ModelState.AddModelError(string.Empty, ex.Message);
+            }
             return View(model);
         }
         catch (DomainException ex)
@@ -145,9 +177,14 @@ public class StaffController : Controller
 
             return View(model);
         }
-        catch (NotFoundException)
+        catch (StaffMemberNotFoundException ex)
         {
-            TempData["ErrorMessage"] = "Staff member not found.";
+            TempData["ErrorMessage"] = ex.Message;
+            return RedirectToAction(nameof(Index));
+        }
+        catch (NotFoundException ex)
+        {
+            TempData["ErrorMessage"] = ex.Message;
             return RedirectToAction(nameof(Index));
         }
         catch (ForbiddenAccessException ex)
@@ -192,9 +229,14 @@ public class StaffController : Controller
             TempData["SuccessMessage"] = $"Staff member {model.Email} updated successfully.";
             return RedirectToAction(nameof(Index));
         }
-        catch (NotFoundException)
+        catch (StaffMemberNotFoundException ex)
         {
-            TempData["ErrorMessage"] = "Staff member not found.";
+            TempData["ErrorMessage"] = ex.Message;
+            return RedirectToAction(nameof(Index));
+        }
+        catch (NotFoundException ex)
+        {
+            TempData["ErrorMessage"] = ex.Message;
             return RedirectToAction(nameof(Index));
         }
         catch (ValidationException ex)
@@ -205,10 +247,41 @@ public class StaffController : Controller
             }
             return View(model);
         }
+        catch (DuplicateEmailException ex)
+        {
+            ModelState.AddModelError(nameof(model.Email), ex.Message);
+            return View(model);
+        }
         catch (ForbiddenAccessException ex)
         {
             TempData["ErrorMessage"] = ex.Message;
             return RedirectToAction(nameof(Index));
+        }
+        catch (StaffOperationException ex)
+        {
+            if (ex.Errors.Any())
+            {
+                foreach (var err in ex.Errors)
+                {
+                    if (err.Contains("Email", StringComparison.OrdinalIgnoreCase) || err.Contains("UserName", StringComparison.OrdinalIgnoreCase))
+                    {
+                        ModelState.AddModelError(nameof(model.Email), err);
+                    }
+                    else
+                    {
+                        ModelState.AddModelError(string.Empty, err);
+                    }
+                }
+            }
+            else if (ex.Message.Contains("email", StringComparison.OrdinalIgnoreCase))
+            {
+                ModelState.AddModelError(nameof(model.Email), ex.Message);
+            }
+            else
+            {
+                ModelState.AddModelError(string.Empty, ex.Message);
+            }
+            return View(model);
         }
         catch (DomainException ex)
         {
@@ -238,9 +311,14 @@ public class StaffController : Controller
 
             return View(model);
         }
-        catch (NotFoundException)
+        catch (StaffMemberNotFoundException ex)
         {
-            TempData["ErrorMessage"] = "Staff member not found.";
+            TempData["ErrorMessage"] = ex.Message;
+            return RedirectToAction(nameof(Index));
+        }
+        catch (NotFoundException ex)
+        {
+            TempData["ErrorMessage"] = ex.Message;
             return RedirectToAction(nameof(Index));
         }
         catch (ForbiddenAccessException ex)
@@ -271,9 +349,14 @@ public class StaffController : Controller
             TempData["SuccessMessage"] = $"Password for {model.Email} has been reset successfully.";
             return RedirectToAction(nameof(Index));
         }
-        catch (NotFoundException)
+        catch (StaffMemberNotFoundException ex)
         {
-            TempData["ErrorMessage"] = "Staff member not found.";
+            TempData["ErrorMessage"] = ex.Message;
+            return RedirectToAction(nameof(Index));
+        }
+        catch (NotFoundException ex)
+        {
+            TempData["ErrorMessage"] = ex.Message;
             return RedirectToAction(nameof(Index));
         }
         catch (ValidationException ex)
@@ -288,6 +371,21 @@ public class StaffController : Controller
         {
             TempData["ErrorMessage"] = ex.Message;
             return RedirectToAction(nameof(Index));
+        }
+        catch (StaffOperationException ex)
+        {
+            if (ex.Errors.Any())
+            {
+                foreach (var err in ex.Errors)
+                {
+                    ModelState.AddModelError(nameof(model.NewPassword), err);
+                }
+            }
+            else
+            {
+                ModelState.AddModelError(nameof(model.NewPassword), ex.Message);
+            }
+            return View(model);
         }
         catch (DomainException ex)
         {
@@ -312,11 +410,19 @@ public class StaffController : Controller
             var statusText = newStatus ? "activated" : "deactivated";
             TempData["SuccessMessage"] = $"User status has been {statusText} successfully.";
         }
-        catch (NotFoundException)
+        catch (StaffMemberNotFoundException ex)
         {
-            TempData["ErrorMessage"] = "Staff member not found.";
+            TempData["ErrorMessage"] = ex.Message;
+        }
+        catch (NotFoundException ex)
+        {
+            TempData["ErrorMessage"] = ex.Message;
         }
         catch (ForbiddenAccessException ex)
+        {
+            TempData["ErrorMessage"] = ex.Message;
+        }
+        catch (StaffOperationException ex)
         {
             TempData["ErrorMessage"] = ex.Message;
         }
@@ -342,11 +448,19 @@ public class StaffController : Controller
             await _sender.Send(new DeleteStaffCommand(id), ct);
             TempData["SuccessMessage"] = "Staff member has been deleted successfully.";
         }
-        catch (NotFoundException)
+        catch (StaffMemberNotFoundException ex)
         {
-            TempData["ErrorMessage"] = "Staff member not found.";
+            TempData["ErrorMessage"] = ex.Message;
+        }
+        catch (NotFoundException ex)
+        {
+            TempData["ErrorMessage"] = ex.Message;
         }
         catch (ForbiddenAccessException ex)
+        {
+            TempData["ErrorMessage"] = ex.Message;
+        }
+        catch (StaffOperationException ex)
         {
             TempData["ErrorMessage"] = ex.Message;
         }
