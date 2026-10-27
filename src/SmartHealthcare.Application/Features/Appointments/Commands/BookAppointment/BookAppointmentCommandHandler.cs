@@ -45,13 +45,14 @@ public class BookAppointmentCommandHandler : ICommandHandler<BookAppointmentComm
             throw new ForbiddenAccessException("You do not have permission to book appointments for another patient.");
         }
 
-        var doctor = await _doctorRepository.GetWithDetailsAsync(request.DoctorId, cancellationToken);
+        var doctor = await _doctorRepository.GetWithSchedulesAndTimeOffsAsync(request.DoctorId, cancellationToken);
         if (doctor is null)
         {
             throw new DoctorNotFoundException(request.DoctorId);
         }
 
-        // Check for overlapping appointments
+        doctor.ValidateAvailability(request.StartTimeUtc, request.EndTimeUtc);
+
         var existingAppointments = await _appointmentRepository.GetDoctorAppointmentsForDateAsync(
             request.DoctorId, request.StartTimeUtc, cancellationToken);
 
@@ -68,7 +69,6 @@ public class BookAppointmentCommandHandler : ICommandHandler<BookAppointmentComm
 
         await _appointmentRepository.AddAsync(appointment, cancellationToken);
 
-        // Fetch detailed appointment for mapping patient and doctor details
         var detailedAppointment = await _appointmentRepository.GetWithDetailsAsync(appointment.Id, cancellationToken) ?? appointment;
 
         return detailedAppointment.ToResponse();

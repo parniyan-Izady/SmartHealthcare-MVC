@@ -1,6 +1,7 @@
 using SmartHealthcare.Application.DTOs;
 using SmartHealthcare.Application.Features.Appointments.Commands.BookAppointment;
 using SmartHealthcare.Domain.Entities;
+using SmartHealthcare.Domain.ValueObjects;
 
 namespace SmartHealthcare.Application.Mappings;
 
@@ -35,8 +36,7 @@ public static class AppointmentMappingExtensions
         return new Appointment(
             command.PatientId,
             command.DoctorId,
-            command.StartTimeUtc,
-            command.EndTimeUtc,
+            new DateTimeRange(command.StartTimeUtc, command.EndTimeUtc),
             command.ReasonForVisit
         );
     }

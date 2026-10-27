@@ -1,4 +1,4 @@
-using SmartHealthcare.Application.Common.CQRS;
+﻿using SmartHealthcare.Application.Common.CQRS;
 using SmartHealthcare.Application.Common.Interfaces;
 using SmartHealthcare.Application.DTOs;
 using SmartHealthcare.Application.Mappings;
@@ -34,11 +34,23 @@ public class GetPagedAppointmentsQueryHandler : IQueryHandler<GetPagedAppointmen
         {
             if (_currentUserService.IsInRole(UserRole.Doctor))
             {
+                if (!_currentUserService.DoctorId.HasValue)
+                {
+                    return new PagedResult<AppointmentResponse>(new List<AppointmentResponse>(), 0, pageNumber, size);
+                }
                 effectiveDoctorId = _currentUserService.DoctorId;
             }
             else if (_currentUserService.IsInRole(UserRole.Patient))
             {
+                if (!_currentUserService.PatientId.HasValue)
+                {
+                    return new PagedResult<AppointmentResponse>(new List<AppointmentResponse>(), 0, pageNumber, size);
+                }
                 effectivePatientId = _currentUserService.PatientId;
+            }
+            else
+            {
+                return new PagedResult<AppointmentResponse>(new List<AppointmentResponse>(), 0, pageNumber, size);
             }
         }
 
