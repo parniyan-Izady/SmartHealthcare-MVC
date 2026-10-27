@@ -2,6 +2,7 @@ using FluentValidation;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using SmartHealthcare.Application.Common.Exceptions;
 using SmartHealthcare.Application.Common.Interfaces;
 using SmartHealthcare.Presentation.ViewModels.Account;
 using SmartHealthcare.Application.Features.Auth.Commands.RegisterUser;
@@ -144,6 +145,30 @@ public class AccountController : Controller
             foreach (var error in ex.Errors)
             {
                 ModelState.AddModelError(error.PropertyName, error.ErrorMessage);
+            }
+            return View(model);
+        }
+        catch (DuplicateEmailException ex)
+        {
+            ModelState.AddModelError(nameof(model.Email), ex.Message);
+            return View(model);
+        }
+        catch (UserRegistrationException ex)
+        {
+            foreach (var err in ex.Errors)
+            {
+                if (err.Contains("Password", StringComparison.OrdinalIgnoreCase))
+                {
+                    ModelState.AddModelError(nameof(model.Password), err);
+                }
+                else if (err.Contains("Email", StringComparison.OrdinalIgnoreCase) || err.Contains("UserName", StringComparison.OrdinalIgnoreCase))
+                {
+                    ModelState.AddModelError(nameof(model.Email), err);
+                }
+                else
+                {
+                    ModelState.AddModelError(string.Empty, err);
+                }
             }
             return View(model);
         }
