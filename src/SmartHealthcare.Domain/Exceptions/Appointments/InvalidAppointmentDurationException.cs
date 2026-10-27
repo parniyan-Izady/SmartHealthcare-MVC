@@ -7,4 +7,7 @@ public class InvalidAppointmentDurationException : DomainException
 
     public InvalidAppointmentDurationException(DateTime startUtc, DateTime endUtc)
         : base($"Invalid appointment duration: start time ({startUtc:u}) must be earlier than end time ({endUtc:u}).") { }
+
+    public InvalidAppointmentDurationException(string message)
+        : base(message) { }
 }

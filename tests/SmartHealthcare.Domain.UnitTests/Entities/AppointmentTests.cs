@@ -2,6 +2,7 @@ using FluentAssertions;
 using SmartHealthcare.Domain.Entities;
 using SmartHealthcare.Domain.Enums;
 using SmartHealthcare.Domain.Exceptions;
+using SmartHealthcare.Domain.ValueObjects;
 using Xunit;
 
 namespace SmartHealthcare.Domain.UnitTests.Entities;
@@ -11,35 +12,28 @@ public class AppointmentTests
     [Fact]
     public void Constructor_WhenEndTimeIsBeforeOrEqualToStartTime_ShouldThrowInvalidAppointmentDurationException()
     {
-        // Arrange
         var startTime = DateTime.UtcNow.AddHours(2);
-        var endTime = startTime; // همزمان با زمان شروع (مدت زمان صفر یا منفی)
+        var endTime = startTime;
 
-        // Act
         var act = () => new Appointment(
             Guid.NewGuid(),
             Guid.NewGuid(),
-            startTime,
-            endTime,
+            new DateTimeRange(startTime, endTime),
             "Checkup");
 
-        // Assert
         act.Should().Throw<InvalidAppointmentDurationException>();
     }
 
     [Fact]
     public void Constructor_WhenDataIsValid_ShouldCreateAppointmentWithScheduledStatus()
     {
-        // Arrange
         var patientId = Guid.NewGuid();
         var doctorId = Guid.NewGuid();
         var startTime = DateTime.UtcNow.AddHours(1);
         var endTime = startTime.AddHours(1);
 
-        // Act
-        var appointment = new Appointment(patientId, doctorId, startTime, endTime, "Initial Consultation");
+        var appointment = new Appointment(patientId, doctorId, new DateTimeRange(startTime, endTime), "Initial Consultation");
 
-        // Assert
         appointment.PatientId.Should().Be(patientId);
         appointment.DoctorId.Should().Be(doctorId);
         appointment.Status.Should().Be(AppointmentStatus.Scheduled);
@@ -52,79 +46,141 @@ public class AppointmentTests
     [InlineData(null)]
     public void Cancel_WhenReasonIsNullOrWhiteSpace_ShouldThrowAppointmentCancellationReasonRequiredException(string? invalidReason)
     {
-        // Arrange
         var appointment = new Appointment(
             Guid.NewGuid(),
             Guid.NewGuid(),
-            DateTime.UtcNow.AddHours(1),
-            DateTime.UtcNow.AddHours(2),
+            new DateTimeRange(DateTime.UtcNow.AddHours(1), DateTime.UtcNow.AddHours(2)),
             "Checkup");
 
-        // Act
         var act = () => appointment.Cancel(invalidReason!);
 
-        // Assert
         act.Should().Throw<AppointmentCancellationReasonRequiredException>();
     }
 
     [Fact]
     public void Cancel_WhenAppointmentIsAlreadyCancelled_ShouldThrowAppointmentAlreadyCancelledException()
     {
-        // Arrange
         var appointment = new Appointment(
             Guid.NewGuid(),
             Guid.NewGuid(),
-            DateTime.UtcNow.AddHours(1),
-            DateTime.UtcNow.AddHours(2),
+            new DateTimeRange(DateTime.UtcNow.AddHours(1), DateTime.UtcNow.AddHours(2)),
             "Checkup");
 
         appointment.Cancel("Patient requested cancellation");
 
-        // Act: لغو مجدد نوبتی که قبلاً لغو شده
         var act = () => appointment.Cancel("Another reason");
 
-        // Assert
         act.Should().Throw<AppointmentAlreadyCancelledException>();
     }
 
     [Fact]
     public void Cancel_WhenAppointmentIsAlreadyCompleted_ShouldThrowAppointmentAlreadyCompletedException()
     {
-        // Arrange
         var appointment = new Appointment(
             Guid.NewGuid(),
             Guid.NewGuid(),
-            DateTime.UtcNow.AddHours(1),
-            DateTime.UtcNow.AddHours(2),
+            new DateTimeRange(DateTime.UtcNow.AddHours(1), DateTime.UtcNow.AddHours(2)),
             "Checkup");
 
         appointment.Complete();
 
-        // Act: تلاش برای لغو نوبتی که انجام و تمام شده است
         var act = () => appointment.Cancel("Try cancel completed");
 
-        // Assert
+        act.Should().Throw<AppointmentAlreadyCompletedException>();
+    }
+
+    [Fact]
+    public void Complete_WhenAlreadyCompleted_ShouldThrowAppointmentAlreadyCompletedException()
+    {
+        var appointment = new Appointment(
+            Guid.NewGuid(),
+            Guid.NewGuid(),
+            new DateTimeRange(DateTime.UtcNow.AddHours(1), DateTime.UtcNow.AddHours(2)),
+            "Checkup");
+
+        appointment.Complete();
+
+        var act = () => appointment.Complete();
+
         act.Should().Throw<AppointmentAlreadyCompletedException>();
     }
 
     [Fact]
     public void Cancel_WhenValid_ShouldSetStatusToCancelledAndSaveReason()
     {
-        // Arrange
         var appointment = new Appointment(
             Guid.NewGuid(),
             Guid.NewGuid(),
-            DateTime.UtcNow.AddHours(1),
-            DateTime.UtcNow.AddHours(2),
+            new DateTimeRange(DateTime.UtcNow.AddHours(1), DateTime.UtcNow.AddHours(2)),
             "Checkup");
 
         var reason = "Doctor emergency leave";
 
-        // Act
         appointment.Cancel(reason);
 
-        // Assert
         appointment.Status.Should().Be(AppointmentStatus.Cancelled);
         appointment.CancellationReason.Should().Be(reason);
+    }
+
+    [Fact]
+    public void MarkNeedsRescheduling_WhenScheduled_ShouldUpdateStatusAndReason()
+    {
+        var appointment = new Appointment(
+            Guid.NewGuid(),
+            Guid.NewGuid(),
+            new DateTimeRange(DateTime.UtcNow.AddHours(1), DateTime.UtcNow.AddHours(2)),
+            "Checkup");
+
+        appointment.MarkNeedsRescheduling("تغییر برنامه پزشک");
+
+        appointment.Status.Should().Be(AppointmentStatus.NeedsRescheduling);
+        appointment.CancellationReason.Should().Be("تغییر برنامه پزشک");
+    }
+
+    [Fact]
+    public void Reschedule_WhenNeedsRescheduling_ShouldUpdateDatesAndResetStatusToScheduled()
+    {
+        var appointment = new Appointment(
+            Guid.NewGuid(),
+            Guid.NewGuid(),
+            new DateTimeRange(DateTime.UtcNow.AddHours(1), DateTime.UtcNow.AddHours(2)),
+            "Checkup");
+
+        appointment.MarkNeedsRescheduling("تغییر برنامه پزشک");
+
+        var newRange = new DateTimeRange(DateTime.UtcNow.AddDays(2), DateTime.UtcNow.AddDays(2).AddHours(1));
+
+        appointment.Reschedule(newRange);
+
+        appointment.Status.Should().Be(AppointmentStatus.Scheduled);
+        appointment.AppointmentStartUtc.Should().Be(newRange.StartUtc);
+        appointment.AppointmentEndUtc.Should().Be(newRange.EndUtc);
+        appointment.CancellationReason.Should().BeNull();
+    }
+
+    [Fact]
+    public void Constructor_WhenTimeRangeIsNull_ShouldThrowAppointmentTimeRangeRequiredException()
+    {
+        var act = () => new Appointment(
+            Guid.NewGuid(),
+            Guid.NewGuid(),
+            null!,
+            "Checkup");
+
+        act.Should().Throw<AppointmentTimeRangeRequiredException>();
+    }
+
+    [Fact]
+    public void Reschedule_WhenNewTimeRangeIsNull_ShouldThrowAppointmentTimeRangeRequiredException()
+    {
+        var appointment = new Appointment(
+            Guid.NewGuid(),
+            Guid.NewGuid(),
+            new DateTimeRange(DateTime.UtcNow.AddHours(1), DateTime.UtcNow.AddHours(2)),
+            "Checkup");
+
+        var act = () => appointment.Reschedule(null!);
+
+        act.Should().Throw<AppointmentTimeRangeRequiredException>();
     }
 }
