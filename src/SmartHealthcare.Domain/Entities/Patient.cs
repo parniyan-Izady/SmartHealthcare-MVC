@@ -5,13 +5,13 @@ using SmartHealthcare.Domain.ValueObjects;
 
 namespace SmartHealthcare.Domain.Entities;
 
-public class Patient : BaseEntity
+public class Patient : BaseEntity, IAggregateRoot
 {
     public Guid IdentityUserId { get; private set; }
     public string FirstName { get; private set; } = default!;
     public string LastName { get; private set; } = default!;
-    public string Email { get; private set; } = default!;
-    public string PhoneNumber { get; private set; } = default!;
+    public Email Email { get; private set; } = default!;
+    public PhoneNumber PhoneNumber { get; private set; } = default!;
     public NationalCode NationalCode { get; private set; } = default!;
     public DateTime DateOfBirth { get; private set; }
     public Gender Gender { get; private set; }
@@ -26,18 +26,17 @@ public class Patient : BaseEntity
         Guid identityUserId,
         string firstName,
         string lastName,
-        string email,
-        string phoneNumber,
+        Email email,
+        PhoneNumber phoneNumber,
         NationalCode nationalCode,
         DateTime dateOfBirth,
         Gender gender,
         string? insuranceNumber = null,
         string? bloodGroup = null)
     {
-        if (nationalCode is null)
-        {
-            throw new ArgumentNullException(nameof(nationalCode));
-        }
+        if (email is null) throw new InvalidEmailException();
+        if (phoneNumber is null) throw new InvalidPhoneNumberException();
+        if (nationalCode is null) throw new InvalidNationalCodeException();
 
         if (dateOfBirth > DateTime.UtcNow)
         {
@@ -56,33 +55,11 @@ public class Patient : BaseEntity
         BloodGroup = bloodGroup;
     }
 
-    public Patient(
-        Guid identityUserId,
-        string firstName,
-        string lastName,
-        string email,
-        string phoneNumber,
-        string nationalCode,
-        DateTime dateOfBirth,
-        Gender gender,
-        string? insuranceNumber = null,
-        string? bloodGroup = null)
-        : this(
-            identityUserId,
-            firstName,
-            lastName,
-            email,
-            phoneNumber,
-            new NationalCode(nationalCode),
-            dateOfBirth,
-            gender,
-            insuranceNumber,
-            bloodGroup)
+    public void UpdateProfile(string firstName, string lastName, Email email, PhoneNumber phoneNumber)
     {
-    }
+        if (email is null) throw new InvalidEmailException();
+        if (phoneNumber is null) throw new InvalidPhoneNumberException();
 
-    public void UpdateProfile(string firstName, string lastName, string email, string phoneNumber)
-    {
         FirstName = firstName;
         LastName = lastName;
         Email = email;
