@@ -1,51 +1,49 @@
-using SmartHealthcare.Application.Common.CQRS;
+﻿using SmartHealthcare.Application.Common.CQRS;
 using SmartHealthcare.Application.Common.Exceptions;
 using SmartHealthcare.Application.Common.Interfaces;
 using SmartHealthcare.Application.Repositories;
 using SmartHealthcare.Domain.Entities;
+using SmartHealthcare.Domain.Enums;
 using SmartHealthcare.Domain.Exceptions;
 
 namespace SmartHealthcare.Application.Features.DoctorSchedules.Commands.SetDoctorTimeOff;
 
 public class SetDoctorTimeOffCommandHandler : ICommandHandler<SetDoctorTimeOffCommand, Guid>
 {
-    private readonly IDoctorScheduleRepository _scheduleRepository;
     private readonly IDoctorRepository _doctorRepository;
+    private readonly IAppointmentRepository _appointmentRepository;
 
     public SetDoctorTimeOffCommandHandler(
-        IDoctorScheduleRepository scheduleRepository,
-        IDoctorRepository doctorRepository)
+        IDoctorRepository doctorRepository,
+        IAppointmentRepository appointmentRepository)
     {
-        _scheduleRepository = scheduleRepository;
         _doctorRepository = doctorRepository;
+        _appointmentRepository = appointmentRepository;
     }
 
     public async Task<Guid> Handle(SetDoctorTimeOffCommand request, CancellationToken cancellationToken)
     {
-        var doctor = await _doctorRepository.GetByIdAsync(request.DoctorId, cancellationToken);
+        var doctor = await _doctorRepository.GetWithSchedulesAndTimeOffsAsync(request.DoctorId, cancellationToken);
         if (doctor is null)
         {
             throw new DoctorNotFoundException(request.DoctorId);
         }
 
-        var dateUtc = request.DateUtc.Date;
-        var dayOfWeek = dateUtc.DayOfWeek;
+        var timeOff = doctor.AddTimeOff(request.DateUtc, request.Reason);
+        _doctorRepository.Update(doctor);
 
-        var activeSchedule = await _scheduleRepository.GetByDoctorAndDayAsync(request.DoctorId, dayOfWeek, cancellationToken);
-        if (activeSchedule is null || !activeSchedule.IsActive)
+        var appointments = await _appointmentRepository.GetDoctorAppointmentsForDateAsync(
+            request.DoctorId,
+            request.DateUtc,
+            cancellationToken);
+
+        foreach (var appointment in appointments.Where(a => a.Status == AppointmentStatus.Scheduled))
         {
-            throw new CannotSetTimeOffOnNonWorkingDayException(dayOfWeek, dateUtc);
+            appointment.MarkNeedsRescheduling("تغییر برنامه حضور پزشک / هماهنگی مجدد با بیمار");
+            _appointmentRepository.Update(appointment);
         }
-
-        var existingTimeOff = await _scheduleRepository.GetTimeOffAsync(request.DoctorId, dateUtc, cancellationToken);
-        if (existingTimeOff is not null)
-        {
-            return existingTimeOff.Id;
-        }
-
-        var timeOff = new DoctorTimeOff(request.DoctorId, dateUtc, request.Reason);
-        await _scheduleRepository.AddTimeOffAsync(timeOff, cancellationToken);
 
         return timeOff.Id;
     }
 }
+

@@ -8,31 +8,26 @@ namespace SmartHealthcare.Application.Features.DoctorSchedules.Queries.GetAvaila
 
 public class GetAvailableSlotsQueryHandler : IQueryHandler<GetAvailableSlotsQuery, DoctorAvailabilityDto>
 {
-    private readonly IDoctorScheduleRepository _scheduleRepository;
     private readonly IDoctorRepository _doctorRepository;
     private readonly IAppointmentRepository _appointmentRepository;
 
     public GetAvailableSlotsQueryHandler(
-        IDoctorScheduleRepository scheduleRepository,
         IDoctorRepository doctorRepository,
         IAppointmentRepository appointmentRepository)
     {
-        _scheduleRepository = scheduleRepository;
         _doctorRepository = doctorRepository;
         _appointmentRepository = appointmentRepository;
     }
 
     public async Task<DoctorAvailabilityDto> Handle(GetAvailableSlotsQuery request, CancellationToken cancellationToken)
     {
-        var doctor = await _doctorRepository.GetByIdAsync(request.DoctorId, cancellationToken);
+        var doctor = await _doctorRepository.GetWithSchedulesAndTimeOffsAsync(request.DoctorId, cancellationToken);
         if (doctor is null)
             throw new DoctorNotFoundException(request.DoctorId);
 
         var dateUtc = request.Date.Date;
-        var dayOfWeek = dateUtc.DayOfWeek;
 
-        var timeOff = await _scheduleRepository.GetTimeOffAsync(request.DoctorId, dateUtc, cancellationToken);
-        if (timeOff is not null)
+        if (doctor.IsOnTimeOff(dateUtc))
         {
             return new DoctorAvailabilityDto(
                 request.DoctorId,
@@ -44,7 +39,7 @@ public class GetAvailableSlotsQueryHandler : IQueryHandler<GetAvailableSlotsQuer
             );
         }
 
-        var schedule = await _scheduleRepository.GetByDoctorAndDayAsync(request.DoctorId, dayOfWeek, cancellationToken);
+        var schedule = doctor.GetActiveScheduleFor(dateUtc);
         if (schedule is null || !schedule.IsActive)
         {
             return new DoctorAvailabilityDto(

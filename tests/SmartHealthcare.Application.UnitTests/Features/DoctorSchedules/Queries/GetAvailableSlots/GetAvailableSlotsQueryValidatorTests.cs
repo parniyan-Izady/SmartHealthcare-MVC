@@ -1,4 +1,4 @@
-using FluentValidation.TestHelper;
+﻿using FluentValidation.TestHelper;
 using SmartHealthcare.Application.Features.DoctorSchedules.Queries.GetAvailableSlots;
 using Xunit;
 
@@ -11,13 +11,10 @@ public class GetAvailableSlotsQueryValidatorTests
     [Fact]
     public void Validate_WhenDoctorIdIsEmpty_ShouldHaveValidationError()
     {
-        // Arrange
         var query = new GetAvailableSlotsQuery(Guid.Empty, DateTime.UtcNow.Date);
 
-        // Act
         var result = _validator.TestValidate(query);
 
-        // Assert
         result.ShouldHaveValidationErrorFor(x => x.DoctorId)
               .WithErrorMessage("Doctor ID is required.");
     }
@@ -25,13 +22,10 @@ public class GetAvailableSlotsQueryValidatorTests
     [Fact]
     public void Validate_WhenDateIsEmpty_ShouldHaveValidationError()
     {
-        // Arrange
         var query = new GetAvailableSlotsQuery(Guid.NewGuid(), default);
 
-        // Act
         var result = _validator.TestValidate(query);
 
-        // Assert
         result.ShouldHaveValidationErrorFor(x => x.Date)
               .WithErrorMessage("Date is required.");
     }
@@ -39,13 +33,10 @@ public class GetAvailableSlotsQueryValidatorTests
     [Fact]
     public void Validate_WhenQueryIsValid_ShouldNotHaveAnyErrors()
     {
-        // Arrange
         var query = new GetAvailableSlotsQuery(Guid.NewGuid(), DateTime.UtcNow.Date);
 
-        // Act
         var result = _validator.TestValidate(query);
 
-        // Assert
         result.ShouldNotHaveAnyValidationErrors();
     }
 }

@@ -1,4 +1,5 @@
 using SmartHealthcare.Application.Common.CQRS;
+using SmartHealthcare.Application.Common.Exceptions;
 using SmartHealthcare.Application.DTOs;
 using SmartHealthcare.Application.Repositories;
 
@@ -6,25 +7,30 @@ namespace SmartHealthcare.Application.Features.DoctorSchedules.Queries.GetDoctor
 
 public class GetDoctorSchedulesQueryHandler : IQueryHandler<GetDoctorSchedulesQuery, IReadOnlyList<DoctorScheduleDto>>
 {
-    private readonly IDoctorScheduleRepository _scheduleRepository;
+    private readonly IDoctorRepository _doctorRepository;
 
-    public GetDoctorSchedulesQueryHandler(IDoctorScheduleRepository scheduleRepository)
+    public GetDoctorSchedulesQueryHandler(IDoctorRepository doctorRepository)
     {
-        _scheduleRepository = scheduleRepository;
+        _doctorRepository = doctorRepository;
     }
 
     public async Task<IReadOnlyList<DoctorScheduleDto>> Handle(GetDoctorSchedulesQuery request, CancellationToken cancellationToken)
     {
-        var schedules = await _scheduleRepository.GetByDoctorIdAsync(request.DoctorId, cancellationToken);
+        var doctor = await _doctorRepository.GetWithSchedulesAsync(request.DoctorId, cancellationToken);
+        if (doctor is null)
+            throw new DoctorNotFoundException(request.DoctorId);
 
-        return schedules.Select(s => new DoctorScheduleDto(
-            s.Id,
-            s.DoctorId,
-            s.DayOfWeek.ToString(),
-            s.StartTime.ToString(@"hh\:mm"),
-            s.EndTime.ToString(@"hh\:mm"),
-            s.SlotDurationMinutes,
-            s.IsActive
-        )).ToList();
+        return doctor.Schedules
+            .Where(s => !s.IsDeleted)
+            .OrderBy(s => s.DayOfWeek)
+            .Select(s => new DoctorScheduleDto(
+                s.Id,
+                s.DoctorId,
+                s.DayOfWeek.ToString(),
+                s.StartTime.ToString(@"hh\:mm"),
+                s.EndTime.ToString(@"hh\:mm"),
+                s.SlotDurationMinutes,
+                s.IsActive
+            )).ToList();
     }
 }

@@ -1,4 +1,4 @@
-using FluentValidation.TestHelper;
+﻿using FluentValidation.TestHelper;
 using SmartHealthcare.Application.Features.DoctorSchedules.Queries.GetDoctorSchedules;
 using Xunit;
 
@@ -11,13 +11,10 @@ public class GetDoctorSchedulesQueryValidatorTests
     [Fact]
     public void Validate_WhenDoctorIdIsEmpty_ShouldHaveValidationError()
     {
-        // Arrange
         var query = new GetDoctorSchedulesQuery(Guid.Empty);
 
-        // Act
         var result = _validator.TestValidate(query);
 
-        // Assert
         result.ShouldHaveValidationErrorFor(x => x.DoctorId)
               .WithErrorMessage("Doctor ID is required.");
     }
@@ -25,13 +22,10 @@ public class GetDoctorSchedulesQueryValidatorTests
     [Fact]
     public void Validate_WhenDoctorIdIsValid_ShouldNotHaveAnyErrors()
     {
-        // Arrange
         var query = new GetDoctorSchedulesQuery(Guid.NewGuid());
 
-        // Act
         var result = _validator.TestValidate(query);
 
-        // Assert
         result.ShouldNotHaveAnyValidationErrors();
     }
 }
