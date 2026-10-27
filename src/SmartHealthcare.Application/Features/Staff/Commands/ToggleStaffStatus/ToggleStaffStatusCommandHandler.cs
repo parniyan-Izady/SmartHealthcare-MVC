@@ -43,7 +43,7 @@ public class ToggleStaffStatusCommandHandler : ICommandHandler<ToggleStaffStatus
         if (!succeeded)
         {
             var errorMessage = string.Join("; ", errors);
-            throw new DomainException(errorMessage);
+            throw new StaffOperationException(errorMessage);
         }
 
         return newStatus;

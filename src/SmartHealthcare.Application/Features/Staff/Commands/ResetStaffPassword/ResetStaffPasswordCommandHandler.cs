@@ -30,9 +30,6 @@ public class ResetStaffPasswordCommandHandler : ICommandHandler<ResetStaffPasswo
 
         var isSuperAdmin = _currentUserService.IsInRole(UserRole.SuperAdmin);
 
-        // Security check:
-        // SuperAdmin password cannot be reset via the staff management panel.
-        // Admin cannot reset password for other Admins or SuperAdmin.
         if (staffMember.Role == UserRole.SuperAdmin || (staffMember.Role == UserRole.Admin && !isSuperAdmin))
         {
             throw new ForbiddenAccessException("You do not have permission to reset the password for this account.");
@@ -42,7 +39,7 @@ public class ResetStaffPasswordCommandHandler : ICommandHandler<ResetStaffPasswo
         if (!succeeded)
         {
             var errorMessage = string.Join("; ", errors);
-            throw new DomainException(errorMessage);
+            throw new StaffOperationException(errorMessage);
         }
 
         return Unit.Value;

@@ -1,4 +1,4 @@
-using SmartHealthcare.Application.Common.CQRS;
+﻿using SmartHealthcare.Application.Common.CQRS;
 using SmartHealthcare.Application.Common.Interfaces;
 using SmartHealthcare.Application.DTOs;
 using SmartHealthcare.Domain.Enums;
@@ -22,9 +22,6 @@ public class GetStaffMembersQueryHandler : IQueryHandler<GetStaffMembersQuery, L
     {
         var isSuperAdmin = _currentUserService.IsInRole(UserRole.SuperAdmin);
 
-        // Security rule:
-        // SuperAdmin can view all Admins and Receptionists.
-        // Regular Admin can only view Receptionists.
         var allowedRoles = isSuperAdmin
             ? new[] { UserRole.Admin, UserRole.Receptionist }
             : new[] { UserRole.Receptionist };

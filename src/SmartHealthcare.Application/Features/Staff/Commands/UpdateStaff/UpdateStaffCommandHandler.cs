@@ -31,15 +31,11 @@ public class UpdateStaffCommandHandler : ICommandHandler<UpdateStaffCommand>
 
         var isSuperAdmin = _currentUserService.IsInRole(UserRole.SuperAdmin);
 
-        // Security check 1: Target account authorization
-        // SuperAdmin cannot be edited via Staff management.
-        // Admin cannot edit another Admin or SuperAdmin.
         if (existingStaff.Role == UserRole.SuperAdmin || (existingStaff.Role == UserRole.Admin && !isSuperAdmin))
         {
             throw new ForbiddenAccessException("You do not have permission to edit this account.");
         }
 
-        // Security check 2: Role change authorization
         if (request.Role != existingStaff.Role && !isSuperAdmin)
         {
             throw new ForbiddenAccessException("Only SuperAdmin has permission to change staff roles.");
@@ -59,7 +55,7 @@ public class UpdateStaffCommandHandler : ICommandHandler<UpdateStaffCommand>
         if (!succeeded)
         {
             var errorMessage = string.Join("; ", errors);
-            throw new DomainException(errorMessage);
+            throw new StaffOperationException(errorMessage);
         }
 
         return Unit.Value;

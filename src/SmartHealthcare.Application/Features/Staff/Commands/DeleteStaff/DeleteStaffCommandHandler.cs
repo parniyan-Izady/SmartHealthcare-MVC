@@ -43,7 +43,7 @@ public class DeleteStaffCommandHandler : ICommandHandler<DeleteStaffCommand>
         var succeeded = await _identityService.DeleteUserAsync(request.Id, cancellationToken);
         if (!succeeded)
         {
-            throw new DomainException("Failed to delete staff member.");
+            throw new StaffOperationException("Failed to delete staff member.");
         }
 
         return Unit.Value;

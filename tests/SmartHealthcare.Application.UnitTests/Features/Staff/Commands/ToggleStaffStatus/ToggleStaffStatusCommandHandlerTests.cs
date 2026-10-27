@@ -1,4 +1,4 @@
-using FluentAssertions;
+﻿using FluentAssertions;
 using Moq;
 using SmartHealthcare.Application.Common.Exceptions;
 using SmartHealthcare.Application.Common.Interfaces;
@@ -29,24 +29,20 @@ public class ToggleStaffStatusCommandHandlerTests
     [Fact]
     public async Task Handle_WhenStaffNotFound_ShouldThrowNotFoundException()
     {
-        // Arrange
         var command = new ToggleStaffStatusCommand(Guid.NewGuid());
 
         _identityServiceMock
             .Setup(x => x.GetStaffMemberByIdAsync(command.Id, It.IsAny<CancellationToken>()))
             .ReturnsAsync((StaffMemberDto?)null);
 
-        // Act
         var act = async () => await _handler.Handle(command, CancellationToken.None);
 
-        // Assert
         await act.Should().ThrowAsync<NotFoundException>();
     }
 
     [Fact]
     public async Task Handle_WhenTargetIsSuperAdmin_ShouldThrowForbiddenAccessException()
     {
-        // Arrange
         var targetId = Guid.NewGuid();
         var command = new ToggleStaffStatusCommand(targetId);
 
@@ -62,10 +58,8 @@ public class ToggleStaffStatusCommandHandlerTests
             .Setup(x => x.GetStaffMemberByIdAsync(targetId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(superAdmin);
 
-        // Act
         var act = async () => await _handler.Handle(command, CancellationToken.None);
 
-        // Assert
         await act.Should().ThrowAsync<ForbiddenAccessException>()
             .WithMessage("*cannot be deactivated*");
     }
@@ -73,7 +67,6 @@ public class ToggleStaffStatusCommandHandlerTests
     [Fact]
     public async Task Handle_WhenTargetIsAdminAndCurrentUserIsNotSuperAdmin_ShouldThrowForbiddenAccessException()
     {
-        // Arrange
         var targetId = Guid.NewGuid();
         var command = new ToggleStaffStatusCommand(targetId);
 
@@ -93,10 +86,8 @@ public class ToggleStaffStatusCommandHandlerTests
             .Setup(x => x.IsInRole(UserRole.SuperAdmin))
             .Returns(false);
 
-        // Act
         var act = async () => await _handler.Handle(command, CancellationToken.None);
 
-        // Assert
         await act.Should().ThrowAsync<ForbiddenAccessException>()
             .WithMessage("*Only SuperAdmin can manage Admin accounts*");
     }
@@ -104,7 +95,6 @@ public class ToggleStaffStatusCommandHandlerTests
     [Fact]
     public async Task Handle_WhenToggleFailsInIdentityService_ShouldThrowDomainException()
     {
-        // Arrange
         var targetId = Guid.NewGuid();
         var command = new ToggleStaffStatusCommand(targetId);
 
@@ -124,10 +114,8 @@ public class ToggleStaffStatusCommandHandlerTests
             .Setup(x => x.ToggleUserStatusAsync(targetId, It.IsAny<CancellationToken>()))
             .ReturnsAsync((false, false, new[] { "Database update failed" }));
 
-        // Act
         var act = async () => await _handler.Handle(command, CancellationToken.None);
 
-        // Assert
         await act.Should().ThrowAsync<DomainException>()
             .WithMessage("*Database update failed*");
     }
@@ -137,7 +125,6 @@ public class ToggleStaffStatusCommandHandlerTests
     [InlineData(false)]
     public async Task Handle_WhenValidRequest_ShouldToggleStatusAndReturnNewStatus(bool expectedNewStatus)
     {
-        // Arrange
         var targetId = Guid.NewGuid();
         var command = new ToggleStaffStatusCommand(targetId);
 
@@ -146,7 +133,7 @@ public class ToggleStaffStatusCommandHandlerTests
             "doctor@hospital.com",
             "1234567890",
             UserRole.Doctor,
-            !expectedNewStatus, // وضعیت قبلی برعکس وضعیت جدید است
+            !expectedNewStatus,
             DateTime.UtcNow);
 
         _identityServiceMock
@@ -157,10 +144,8 @@ public class ToggleStaffStatusCommandHandlerTests
             .Setup(x => x.ToggleUserStatusAsync(targetId, It.IsAny<CancellationToken>()))
             .ReturnsAsync((true, expectedNewStatus, Array.Empty<string>()));
 
-        // Act
         var result = await _handler.Handle(command, CancellationToken.None);
 
-        // Assert
         result.Should().Be(expectedNewStatus);
 
         _identityServiceMock.Verify(
