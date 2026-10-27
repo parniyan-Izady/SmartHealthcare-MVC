@@ -1,4 +1,4 @@
-using FluentValidation;
+﻿using FluentValidation;
 using MediatR;
 using Microsoft.Extensions.DependencyInjection;
 using SmartHealthcare.Application.Common.Behaviors;
@@ -13,16 +13,12 @@ public static class DependencyInjection
 
         services.AddValidatorsFromAssembly(assembly);
 
-        // Register MediatR and Pipeline Behaviors
         services.AddMediatR(cfg =>
         {
-            // Register MediatR handlers from the Application assembly
             cfg.RegisterServicesFromAssembly(assembly);
 
-            // Add validation behavior to the MediatR pipeline
             cfg.AddBehavior(typeof(IPipelineBehavior<,>), typeof(ValidationBehavior<,>));
 
-            // Add transaction behavior to automatically wrap all commands in atomic database transactions
             cfg.AddBehavior(typeof(IPipelineBehavior<,>), typeof(TransactionBehavior<,>));
         });
 
