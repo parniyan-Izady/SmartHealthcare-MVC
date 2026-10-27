@@ -19,4 +19,10 @@ public class DoctorTimeOff : BaseEntity
         DateUtc = dateUtc.Date;
         Reason = reason;
     }
+
+    public void UpdateReason(string? reason)
+    {
+        Reason = reason;
+        MarkUpdated();
+    }
 }

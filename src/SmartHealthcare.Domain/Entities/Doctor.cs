@@ -4,21 +4,25 @@ using SmartHealthcare.Domain.ValueObjects;
 
 namespace SmartHealthcare.Domain.Entities;
 
-public class Doctor : BaseEntity
+public class Doctor : BaseEntity, IAggregateRoot
 {
     public Guid IdentityUserId { get; private set; }
     public string FirstName { get; private set; } = default!;
     public string LastName { get; private set; } = default!;
-    public string Email { get; private set; } = default!;
-    public string PhoneNumber { get; private set; } = default!;
-    public string MedicalLicenseNumber { get; private set; } = default!;
+    public Email Email { get; private set; } = default!;
+    public PhoneNumber PhoneNumber { get; private set; } = default!;
+    public MedicalLicenseNumber MedicalLicenseNumber { get; private set; } = default!;
     public string MedicalSpecialty { get; private set; } = default!;
     public Money ConsultationFee { get; private set; } = default!;
-    public string OfficeAddress { get; private set; } = default!;
+    public Address OfficeAddress { get; private set; } = default!;
+
+    private readonly List<DoctorSchedule> _schedules = new();
+    public IReadOnlyCollection<DoctorSchedule> Schedules => _schedules.AsReadOnly();
+
+    private readonly List<DoctorTimeOff> _timeOffs = new();
+    public IReadOnlyCollection<DoctorTimeOff> TimeOffs => _timeOffs.AsReadOnly();
 
     public ICollection<Appointment> Appointments { get; private set; } = new List<Appointment>();
-    public ICollection<DoctorSchedule> Schedules { get; private set; } = new List<DoctorSchedule>();
-    public ICollection<DoctorTimeOff> TimeOffs { get; private set; } = new List<DoctorTimeOff>();
 
     private Doctor() { }
 
@@ -26,19 +30,18 @@ public class Doctor : BaseEntity
         Guid identityUserId,
         string firstName,
         string lastName,
-        string email,
-        string phoneNumber,
-        string licenseNumber,
+        Email email,
+        PhoneNumber phoneNumber,
+        MedicalLicenseNumber licenseNumber,
         string specialty,
         Money consultationFee,
-        string officeAddress)
+        Address officeAddress)
     {
-        if (string.IsNullOrWhiteSpace(licenseNumber))
-        {
-            throw new InvalidMedicalLicenseNumberException();
-        }
-
-        ArgumentNullException.ThrowIfNull(consultationFee);
+        if (email is null) throw new InvalidEmailException();
+        if (phoneNumber is null) throw new InvalidPhoneNumberException();
+        if (licenseNumber is null) throw new InvalidMedicalLicenseNumberException();
+        if (consultationFee is null) throw new InvalidConsultationFeeException();
+        if (officeAddress is null) throw new InvalidAddressException();
 
         IdentityUserId = identityUserId;
         FirstName = firstName;
@@ -51,31 +54,11 @@ public class Doctor : BaseEntity
         OfficeAddress = officeAddress;
     }
 
-    public Doctor(
-        Guid identityUserId,
-        string firstName,
-        string lastName,
-        string email,
-        string phoneNumber,
-        string licenseNumber,
-        string specialty,
-        decimal consultationFee,
-        string officeAddress)
-        : this(
-            identityUserId,
-            firstName,
-            lastName,
-            email,
-            phoneNumber,
-            licenseNumber,
-            specialty,
-            new Money(consultationFee),
-            officeAddress)
+    public void UpdateProfile(string firstName, string lastName, Email email, PhoneNumber phoneNumber)
     {
-    }
+        if (email is null) throw new InvalidEmailException();
+        if (phoneNumber is null) throw new InvalidPhoneNumberException();
 
-    public void UpdateProfile(string firstName, string lastName, string email, string phoneNumber)
-    {
         FirstName = firstName;
         LastName = lastName;
         Email = email;
@@ -83,9 +66,10 @@ public class Doctor : BaseEntity
         MarkUpdated();
     }
 
-    public void UpdateDetails(string specialty, Money consultationFee, string officeAddress)
+    public void UpdateDetails(string specialty, Money consultationFee, Address officeAddress)
     {
-        ArgumentNullException.ThrowIfNull(consultationFee);
+        if (consultationFee is null) throw new InvalidConsultationFeeException();
+        if (officeAddress is null) throw new InvalidAddressException();
 
         MedicalSpecialty = specialty;
         ConsultationFee = consultationFee;
@@ -93,8 +77,259 @@ public class Doctor : BaseEntity
         MarkUpdated();
     }
 
-    public void UpdateDetails(string specialty, decimal consultationFee, string officeAddress)
+
+    public DoctorSchedule AddSchedule(
+        DayOfWeek dayOfWeek,
+        TimeSlot slot,
+        DateTime? effectiveFromUtc = null,
+        DateTime? effectiveToUtc = null)
     {
-        UpdateDetails(specialty, new Money(consultationFee), officeAddress);
+        if (slot is null) throw new DoctorScheduleSlotRequiredException();
+
+        var effectiveFrom = effectiveFromUtc?.Date ?? DateTime.MinValue;
+        var effectiveTo = effectiveToUtc?.Date;
+
+        if (effectiveTo.HasValue && effectiveFrom > effectiveTo.Value)
+        {
+            throw new InvalidDoctorScheduleDateRangeException(effectiveFrom, effectiveTo.Value);
+        }
+
+        var hasConflict = _schedules.Any(s =>
+            s.OverlapsWith(dayOfWeek, slot.StartTime, slot.EndTime, effectiveFrom, effectiveTo));
+
+        if (hasConflict)
+        {
+            throw new DoctorScheduleOverlapException(dayOfWeek, slot.StartTime, slot.EndTime, effectiveFrom, effectiveTo);
+        }
+
+        var schedule = new DoctorSchedule(Id, dayOfWeek, slot, effectiveFrom, effectiveTo);
+        _schedules.Add(schedule);
+        MarkUpdated();
+        return schedule;
+    }
+
+    public DoctorSchedule SetSchedule(
+        DayOfWeek dayOfWeek,
+        TimeSlot slot,
+        DateTime? effectiveFromUtc = null,
+        DateTime? effectiveToUtc = null)
+    {
+        if (slot is null) throw new DoctorScheduleSlotRequiredException();
+
+        var effectiveFrom = effectiveFromUtc?.Date ?? DateTime.MinValue;
+        var effectiveTo = effectiveToUtc?.Date;
+
+        if (effectiveTo.HasValue && effectiveFrom > effectiveTo.Value)
+        {
+            throw new InvalidDoctorScheduleDateRangeException(effectiveFrom, effectiveTo.Value);
+        }
+
+        var existing = _schedules.FirstOrDefault(s => s.DayOfWeek == dayOfWeek && !s.IsDeleted && s.IsActive);
+
+        var hasConflict = _schedules.Any(s =>
+            s != existing &&
+            s.OverlapsWith(dayOfWeek, slot.StartTime, slot.EndTime, effectiveFrom, effectiveTo));
+
+        if (hasConflict)
+        {
+            throw new DoctorScheduleOverlapException(dayOfWeek, slot.StartTime, slot.EndTime, effectiveFrom, effectiveTo);
+        }
+
+        if (existing is not null)
+        {
+            existing.Update(slot, effectiveFromUtc, effectiveToUtc);
+            existing.Activate();
+            MarkUpdated();
+            return existing;
+        }
+
+        var schedule = new DoctorSchedule(Id, dayOfWeek, slot, effectiveFrom, effectiveTo);
+        _schedules.Add(schedule);
+        MarkUpdated();
+        return schedule;
+    }
+
+    public bool RemoveSchedule(DayOfWeek dayOfWeek)
+    {
+        var schedules = _schedules.Where(s => s.DayOfWeek == dayOfWeek && !s.IsDeleted).ToList();
+        if (schedules.Count == 0)
+        {
+            return false;
+        }
+
+        foreach (var schedule in schedules)
+        {
+            schedule.MarkDeleted();
+        }
+
+        MarkUpdated();
+        return true;
+    }
+
+    public bool RemoveSchedule(Guid scheduleId)
+    {
+        var schedule = _schedules.FirstOrDefault(s => s.Id == scheduleId && !s.IsDeleted);
+        if (schedule is null)
+        {
+            return false;
+        }
+
+        schedule.MarkDeleted();
+        MarkUpdated();
+        return true;
+    }
+
+
+    public DoctorTimeOff AddTimeOff(DateTime dateUtc, string? reason = null)
+    {
+        var targetDate = dateUtc.Date;
+        var dayOfWeek = targetDate.DayOfWeek;
+
+        var hasActiveSchedule = _schedules.Any(s =>
+            s.DayOfWeek == dayOfWeek &&
+            s.IsActive &&
+            !s.IsDeleted &&
+            targetDate >= s.EffectiveFromUtc.Date &&
+            (!s.EffectiveToUtc.HasValue || targetDate <= s.EffectiveToUtc.Value.Date));
+
+        if (!hasActiveSchedule)
+        {
+            throw new CannotSetTimeOffOnNonWorkingDayException(dayOfWeek, targetDate);
+        }
+
+        var existingTimeOff = _timeOffs.FirstOrDefault(t => t.DateUtc.Date == targetDate && !t.IsDeleted);
+        if (existingTimeOff is not null)
+        {
+            if (!string.IsNullOrWhiteSpace(reason) && existingTimeOff.Reason != reason)
+            {
+                existingTimeOff.UpdateReason(reason);
+                MarkUpdated();
+            }
+            return existingTimeOff;
+        }
+
+        var timeOff = new DoctorTimeOff(Id, targetDate, reason);
+        _timeOffs.Add(timeOff);
+        MarkUpdated();
+        return timeOff;
+    }
+
+    public bool RemoveTimeOff(DateTime dateUtc)
+    {
+        var targetDate = dateUtc.Date;
+        var timeOff = _timeOffs.FirstOrDefault(t => t.DateUtc.Date == targetDate && !t.IsDeleted);
+        if (timeOff is null)
+        {
+            return false;
+        }
+
+        timeOff.MarkDeleted();
+        MarkUpdated();
+        return true;
+    }
+
+    public bool RemoveTimeOff(Guid timeOffId)
+    {
+        var timeOff = _timeOffs.FirstOrDefault(t => t.Id == timeOffId && !t.IsDeleted);
+        if (timeOff is null)
+        {
+            return false;
+        }
+
+        timeOff.MarkDeleted();
+        MarkUpdated();
+        return true;
+    }
+
+    public bool IsOnTimeOff(DateTime dateUtc)
+    {
+        var targetDate = dateUtc.Date;
+        return _timeOffs.Any(t => t.DateUtc.Date == targetDate && !t.IsDeleted);
+    }
+
+    public DoctorSchedule? GetActiveScheduleFor(DateTime dateUtc)
+    {
+        var targetDate = dateUtc.Date;
+        var dayOfWeek = targetDate.DayOfWeek;
+
+        return _schedules.FirstOrDefault(s =>
+            s.DayOfWeek == dayOfWeek &&
+            s.IsActive &&
+            !s.IsDeleted &&
+            targetDate >= s.EffectiveFromUtc.Date &&
+            (!s.EffectiveToUtc.HasValue || targetDate <= s.EffectiveToUtc.Value.Date));
+    }
+
+    public DoctorSchedule? GetActiveScheduleFor(DateTime startUtc, DateTime endUtc)
+    {
+        if (startUtc >= endUtc || startUtc.Date != endUtc.Date)
+        {
+            return null;
+        }
+
+        var targetDate = startUtc.Date;
+        var dayOfWeek = targetDate.DayOfWeek;
+        var startTime = startUtc.TimeOfDay;
+        var endTime = endUtc.TimeOfDay;
+
+        return _schedules.FirstOrDefault(s =>
+            s.DayOfWeek == dayOfWeek &&
+            s.IsActive &&
+            !s.IsDeleted &&
+            targetDate >= s.EffectiveFromUtc.Date &&
+            (!s.EffectiveToUtc.HasValue || targetDate <= s.EffectiveToUtc.Value.Date) &&
+            s.StartTime <= startTime &&
+            endTime <= s.EndTime);
+    }
+
+    public void ValidateAvailability(DateTime startUtc, DateTime endUtc)
+    {
+        if (startUtc >= endUtc)
+        {
+            throw new InvalidAppointmentDurationException(startUtc, endUtc);
+        }
+
+        if (startUtc.Date != endUtc.Date)
+        {
+            throw new InvalidAppointmentDurationException("Appointment must start and end on the same day.");
+        }
+
+        var targetDate = startUtc.Date;
+
+        if (IsOnTimeOff(targetDate))
+        {
+            throw new DoctorOnTimeOffException(Id, targetDate);
+        }
+
+        var daySchedule = GetActiveScheduleFor(targetDate);
+        if (daySchedule is null)
+        {
+            throw new DoctorNotAvailableOnDateException(Id, targetDate.DayOfWeek, targetDate);
+        }
+
+        var schedule = GetActiveScheduleFor(startUtc, endUtc);
+        if (schedule is null)
+        {
+            throw new DoctorNotAvailableAtTimeException(
+                Id,
+                startUtc.TimeOfDay,
+                endUtc.TimeOfDay,
+                daySchedule.StartTime,
+                daySchedule.EndTime,
+                targetDate);
+        }
+
+        var duration = endUtc - startUtc;
+        if (duration != TimeSpan.FromMinutes(schedule.SlotDurationMinutes))
+        {
+            throw new InvalidAppointmentDurationException(
+                $"Appointment duration ({duration.TotalMinutes} minutes) must match doctor's slot duration ({schedule.SlotDurationMinutes} minutes).");
+        }
+
+        var slotOffset = startUtc.TimeOfDay - schedule.StartTime;
+        if (slotOffset.TotalMinutes % schedule.SlotDurationMinutes != 0)
+        {
+            throw new AppointmentSlotAlignmentException(startUtc, schedule.SlotDurationMinutes);
+        }
     }
 }
