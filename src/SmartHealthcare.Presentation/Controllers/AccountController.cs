@@ -344,7 +344,7 @@ public class AccountController : Controller
 
             await _signInService.SignInUserAsync(userId, isPersistent: true);
 
-            TempData["SuccessMessage"] = "اطلاعات حساب کاربری شما با موفقیت به‌روزرسانی شد.";
+            TempData["SuccessMessage"] = "Your profile has been successfully updated.";
             return RedirectToAction(nameof(Profile));
         }
         catch (DomainException ex)
@@ -355,7 +355,7 @@ public class AccountController : Controller
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error updating profile for user {UserId}", userId);
-            ModelState.AddModelError(string.Empty, "خطایی در به‌روزرسانی اطلاعات رخ داد.");
+            ModelState.AddModelError(string.Empty, "An error occurred while updating your profile. Please try again.");
             return View(model);
         }
     }

@@ -1,6 +1,6 @@
 @model UserProfileViewModel
 @{
-    ViewData["Title"] = "پروفایل کاربری";
+    ViewData["Title"] = "User Profile";
 }
 
 <div class="max-w-5xl mx-auto space-y-6">
@@ -41,32 +41,32 @@
                     }
                     <span class="flex items-center gap-1.5">
                         <i class="fa-regular fa-calendar-check text-slate-400"></i>
-                        عضویت از: @Model.CreatedAtUtc.ToString("yyyy/MM/dd")
+                        Member since: @Model.CreatedAtUtc.ToString("MMMM yyyy")
                     </span>
                 </div>
             </div>
 
-            <!-- Dashboard Shortcut -->
+            <!-- Dashboard Shortcuts -->
             <div class="flex items-center gap-2">
                 @if (Model.Role == "Patient")
                 {
                     <a asp-area="Patient" asp-controller="Dashboard" asp-action="Index" 
                        class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200 text-sm font-medium transition">
-                        <i class="fa-solid fa-table-columns"></i> پرتال من
+                        <i class="fa-solid fa-table-columns"></i> Patient Portal
                     </a>
                 }
                 else if (Model.Role == "Doctor")
                 {
                     <a asp-area="" asp-controller="Doctor" asp-action="Schedule" 
                        class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200 text-sm font-medium transition">
-                        <i class="fa-solid fa-calendar-days"></i> برنامه کاری من
+                        <i class="fa-solid fa-calendar-days"></i> My Schedule
                     </a>
                 }
                 else if (Model.Role == "SuperAdmin" || Model.Role == "Admin" || Model.Role == "Receptionist")
                 {
                     <a asp-area="Staff" asp-controller="Dashboard" asp-action="Index" 
                        class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200 text-sm font-medium transition">
-                        <i class="fa-solid fa-gauge"></i> داشبورد کلینیک
+                        <i class="fa-solid fa-gauge"></i> Clinic Dashboard
                     </a>
                 }
             </div>
@@ -82,8 +82,8 @@
                     <i class="fa-solid fa-user-pen"></i>
                 </div>
                 <div>
-                    <h2 class="text-lg font-bold text-slate-900">ویرایش اطلاعات کاربری</h2>
-                    <p class="text-xs text-slate-500">مشخصات فردی و اطلاعات تماس خود را در این قسمت ویرایش کنید</p>
+                    <h2 class="text-lg font-bold text-slate-900">Personal Information</h2>
+                    <p class="text-xs text-slate-500">Update your personal details and contact information below</p>
                 </div>
             </div>
 
@@ -107,7 +107,7 @@
                             </span>
                             <input asp-for="FirstName" 
                                    class="w-full pl-9 pr-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-teal-500 transition" 
-                                   placeholder="مثلاً: علی" />
+                                   placeholder="e.g. John" />
                         </div>
                         <span asp-validation-for="FirstName" class="text-xs text-red-600 mt-1 block"></span>
                     </div>
@@ -120,7 +120,7 @@
                             </span>
                             <input asp-for="LastName" 
                                    class="w-full pl-9 pr-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-teal-500 transition" 
-                                   placeholder="مثلاً: محمدی" />
+                                   placeholder="e.g. Doe" />
                         </div>
                         <span asp-validation-for="LastName" class="text-xs text-red-600 mt-1 block"></span>
                     </div>
@@ -134,7 +134,7 @@
                         </span>
                         <input asp-for="PhoneNumber" 
                                class="w-full pl-9 pr-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-teal-500 transition" 
-                               placeholder="09123456789" />
+                               placeholder="+1 (555) 123-4567" />
                     </div>
                     <span asp-validation-for="PhoneNumber" class="text-xs text-red-600 mt-1 block"></span>
                 </div>
@@ -143,29 +143,32 @@
                 {
                     <div class="pt-4 border-t border-slate-100 space-y-4">
                         <h3 class="text-sm font-bold text-slate-800 flex items-center gap-2">
-                            <i class="fa-solid fa-stethoscope text-teal-600"></i> مشخصات حرفه‌ای پزشک
+                            <i class="fa-solid fa-stethoscope text-teal-600"></i> Clinical Practice Details
                         </h3>
 
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             <div>
-                                <label asp-for="MedicalSpecialty" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">تخصص پزشکی</label>
+                                <label asp-for="MedicalSpecialty" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">Specialty</label>
                                 <input asp-for="MedicalSpecialty" 
-                                       class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-teal-500 transition" />
+                                       class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-teal-500 transition" 
+                                       placeholder="e.g. Cardiology" />
                                 <span asp-validation-for="MedicalSpecialty" class="text-xs text-red-600 mt-1 block"></span>
                             </div>
 
                             <div>
-                                <label asp-for="ConsultationFee" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">حق ویزیت (تومان)</label>
-                                <input asp-for="ConsultationFee" type="number" step="1000" 
-                                       class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-teal-500 transition" />
+                                <label asp-for="ConsultationFee" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">Consultation Fee</label>
+                                <input asp-for="ConsultationFee" type="number" step="0.01" 
+                                       class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-teal-500 transition" 
+                                       placeholder="150.00" />
                                 <span asp-validation-for="ConsultationFee" class="text-xs text-red-600 mt-1 block"></span>
                             </div>
                         </div>
 
                         <div>
-                            <label asp-for="OfficeAddress" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">آدرس مطب / کلینیک</label>
+                            <label asp-for="OfficeAddress" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">Clinic / Office Address</label>
                             <textarea asp-for="OfficeAddress" rows="2" 
-                                      class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-teal-500 transition"></textarea>
+                                      class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-teal-500 transition"
+                                      placeholder="e.g. Suite 400, 100 Medical Center Way"></textarea>
                             <span asp-validation-for="OfficeAddress" class="text-xs text-red-600 mt-1 block"></span>
                         </div>
                     </div>
@@ -174,7 +177,7 @@
                 <div class="pt-4 flex items-center justify-end gap-3">
                     <button type="submit" 
                             class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-teal-600 text-white font-medium text-sm hover:bg-teal-700 shadow-sm shadow-teal-600/20 transition">
-                        <i class="fa-solid fa-check"></i> ذخیره تغییرات
+                        <i class="fa-solid fa-check"></i> Save Changes
                     </button>
                 </div>
             </form>
@@ -185,30 +188,30 @@
             <!-- Account Overview Card -->
             <div class="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-sm">
                 <h3 class="text-sm font-bold text-slate-900 pb-3 mb-4 border-b border-slate-100 flex items-center gap-2">
-                    <i class="fa-solid fa-circle-info text-teal-600"></i> اطلاعات حساب کاربری
+                    <i class="fa-solid fa-circle-info text-teal-600"></i> Account Overview
                 </h3>
 
                 <dl class="space-y-3.5 text-xs">
                     <div>
-                        <dt class="text-slate-400 font-medium">آدرس ایمیل (نام کاربری)</dt>
+                        <dt class="text-slate-400 font-medium">Email Address (Username)</dt>
                         <dd class="text-slate-800 font-semibold mt-0.5 flex items-center gap-1.5">
                             <span class="truncate">@Model.Email</span>
-                            <i class="fa-solid fa-circle-check text-emerald-500" title="تایید شده"></i>
+                            <i class="fa-solid fa-circle-check text-emerald-500" title="Verified"></i>
                         </dd>
                     </div>
 
                     <div>
-                        <dt class="text-slate-400 font-medium">نقش سامانه</dt>
+                        <dt class="text-slate-400 font-medium">System Role</dt>
                         <dd class="text-slate-800 font-semibold mt-0.5">@Model.Role</dd>
                     </div>
 
                     @if (!string.IsNullOrWhiteSpace(Model.NationalCode))
                     {
                         <div>
-                            <dt class="text-slate-400 font-medium">کد ملی</dt>
+                            <dt class="text-slate-400 font-medium">National Identification Code</dt>
                             <dd class="text-slate-800 font-semibold mt-0.5 flex items-center gap-1.5">
                                 <span>@Model.NationalCode</span>
-                                <span class="text-[10px] text-slate-400 bg-slate-100 px-1.5 py-0.5 rounded">ثابت</span>
+                                <span class="text-[10px] text-slate-400 bg-slate-100 px-1.5 py-0.5 rounded">Locked</span>
                             </dd>
                         </div>
                     }
@@ -216,10 +219,10 @@
                     @if (!string.IsNullOrWhiteSpace(Model.MedicalLicenseNumber))
                     {
                         <div>
-                            <dt class="text-slate-400 font-medium">شماره نظام پزشکی</dt>
+                            <dt class="text-slate-400 font-medium">Medical License Number</dt>
                             <dd class="text-slate-800 font-semibold mt-0.5 flex items-center gap-1.5">
                                 <span>@Model.MedicalLicenseNumber</span>
-                                <span class="text-[10px] text-slate-400 bg-slate-100 px-1.5 py-0.5 rounded">ثابت</span>
+                                <span class="text-[10px] text-slate-400 bg-slate-100 px-1.5 py-0.5 rounded">Locked</span>
                             </dd>
                         </div>
                     }
@@ -227,15 +230,15 @@
                     @if (Model.DateOfBirth.HasValue)
                     {
                         <div>
-                            <dt class="text-slate-400 font-medium">تاریخ تولد</dt>
-                            <dd class="text-slate-800 font-semibold mt-0.5">@Model.DateOfBirth.Value.ToString("yyyy/MM/dd")</dd>
+                            <dt class="text-slate-400 font-medium">Date of Birth</dt>
+                            <dd class="text-slate-800 font-semibold mt-0.5">@Model.DateOfBirth.Value.ToString("MMM dd, yyyy")</dd>
                         </div>
                     }
 
                     @if (!string.IsNullOrWhiteSpace(Model.Gender))
                     {
                         <div>
-                            <dt class="text-slate-400 font-medium">جنسیت</dt>
+                            <dt class="text-slate-400 font-medium">Gender</dt>
                             <dd class="text-slate-800 font-semibold mt-0.5">@Model.Gender</dd>
                         </div>
                     }
@@ -243,7 +246,7 @@
                     @if (!string.IsNullOrWhiteSpace(Model.BloodGroup))
                     {
                         <div>
-                            <dt class="text-slate-400 font-medium">گروه خونی</dt>
+                            <dt class="text-slate-400 font-medium">Blood Group</dt>
                             <dd class="text-slate-800 font-semibold mt-0.5 inline-block bg-red-50 text-red-700 px-2 py-0.5 rounded-full font-bold">
                                 @Model.BloodGroup
                             </dd>
@@ -253,7 +256,7 @@
                     @if (!string.IsNullOrWhiteSpace(Model.InsuranceNumber))
                     {
                         <div>
-                            <dt class="text-slate-400 font-medium">شماره بیمه</dt>
+                            <dt class="text-slate-400 font-medium">Medical Insurance Number</dt>
                             <dd class="text-slate-800 font-semibold mt-0.5">@Model.InsuranceNumber</dd>
                         </div>
                     }
@@ -263,10 +266,10 @@
             <!-- Security & Logout Card -->
             <div class="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-sm">
                 <h3 class="text-sm font-bold text-slate-900 pb-3 mb-3 border-b border-slate-100 flex items-center gap-2">
-                    <i class="fa-solid fa-lock text-slate-600"></i> امنیت و ورود
+                    <i class="fa-solid fa-lock text-slate-600"></i> Security & Session
                 </h3>
                 <p class="text-xs text-slate-500 leading-relaxed">
-                    برای خروج از حساب کاربری یا تغییر اطلاعات ورودی از گزینه‌های زیر استفاده نمایید.
+                    Manage your current session and sign out securely across devices.
                 </p>
 
                 <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between">
@@ -274,7 +277,7 @@
                         @Html.AntiForgeryToken()
                         <button type="submit" 
                                 class="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-red-200 text-red-600 bg-red-50 hover:bg-red-100 text-xs font-semibold transition">
-                            <i class="fa-solid fa-arrow-right-from-bracket"></i> خروج از حساب کاربری
+                            <i class="fa-solid fa-arrow-right-from-bracket"></i> Sign Out
                         </button>
                     </form>
                 </div>

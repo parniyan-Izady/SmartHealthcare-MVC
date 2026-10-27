@@ -99,7 +99,7 @@
                             <!-- Profile Avatar Button -->
                             <a asp-area="" asp-controller="Account" asp-action="Profile" 
                                class="flex items-center gap-2.5 p-1.5 pr-3 rounded-full hover:bg-slate-100 transition border border-slate-200/80 hover:border-teal-300 shadow-sm group"
-                               title="پروفایل و ویرایش اطلاعات کاربری">
+                               title="User Profile & Settings">
                                 <div class="w-8 h-8 rounded-full bg-teal-100 text-teal-700 flex items-center justify-center font-semibold text-sm border border-teal-200 shadow-xs group-hover:bg-teal-600 group-hover:text-white transition">
                                     <i class="fa-solid fa-user text-xs"></i>
                                 </div>
@@ -116,7 +116,7 @@
                                 @Html.AntiForgeryToken()
                                 <button type="submit" 
                                         class="p-2 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 transition" 
-                                        title="خروج از حساب">
+                                        title="Sign out">
                                     <i class="fa-solid fa-arrow-right-from-bracket text-lg"></i>
                                 </button>
                             </form>

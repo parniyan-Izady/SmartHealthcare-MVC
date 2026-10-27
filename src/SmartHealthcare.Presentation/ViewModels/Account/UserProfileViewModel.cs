@@ -8,19 +8,19 @@ public class UserProfileViewModel
     public string Role { get; set; } = string.Empty;
     public string Email { get; set; } = string.Empty;
 
-    [Required(ErrorMessage = "نام الزامی است.")]
-    [StringLength(50, ErrorMessage = "نام نباید بیشتر از ۵۰ کاراکتر باشد.")]
-    [Display(Name = "نام")]
+    [Required(ErrorMessage = "First name is required.")]
+    [StringLength(50, ErrorMessage = "First name cannot exceed 50 characters.")]
+    [Display(Name = "First Name")]
     public string FirstName { get; set; } = string.Empty;
 
-    [Required(ErrorMessage = "نام خانوادگی الزامی است.")]
-    [StringLength(50, ErrorMessage = "نام خانوادگی نباید بیشتر از ۵۰ کاراکتر باشد.")]
-    [Display(Name = "نام خانوادگی")]
+    [Required(ErrorMessage = "Last name is required.")]
+    [StringLength(50, ErrorMessage = "Last name cannot exceed 50 characters.")]
+    [Display(Name = "Last Name")]
     public string LastName { get; set; } = string.Empty;
 
-    [Required(ErrorMessage = "شماره تلفن همراه الزامی است.")]
-    [StringLength(20, MinimumLength = 7, ErrorMessage = "شماره تلفن باید بین ۷ تا ۲۰ کاراکتر باشد.")]
-    [Display(Name = "شماره تلفن")]
+    [Required(ErrorMessage = "Phone number is required.")]
+    [StringLength(20, MinimumLength = 7, ErrorMessage = "Phone number must be between 7 and 20 characters.")]
+    [Display(Name = "Phone Number")]
     public string PhoneNumber { get; set; } = string.Empty;
 
     // Role-specific and system details
