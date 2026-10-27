@@ -1,6 +1,7 @@
 using SmartHealthcare.Application.DTOs;
 using SmartHealthcare.Application.Features.Patients.Commands.CreatePatient;
 using SmartHealthcare.Domain.Entities;
+using SmartHealthcare.Domain.ValueObjects;
 
 namespace SmartHealthcare.Application.Mappings;
 
@@ -42,9 +43,9 @@ public static class PatientMappingExtensions
             identityUserId,
             command.FirstName,
             command.LastName,
-            command.Email,
-            command.PhoneNumber,
-            command.NationalCode,
+            new Email(command.Email),
+            new PhoneNumber(command.PhoneNumber),
+            new NationalCode(command.NationalCode),
             command.DateOfBirth,
             command.Gender,
             command.MedicalInsuranceNumber,

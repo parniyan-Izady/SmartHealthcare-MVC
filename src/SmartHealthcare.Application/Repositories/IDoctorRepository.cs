@@ -8,6 +8,8 @@ public interface IDoctorRepository : IGenericRepository<Doctor>
     Task<Doctor?> GetByLicenseNumberAsync(string licenseNumber, CancellationToken cancellationToken = default);
     Task<Doctor?> GetByUserIdAsync(Guid userId, CancellationToken cancellationToken = default);
     Task<Doctor?> GetWithDetailsAsync(Guid id, CancellationToken cancellationToken = default);
+    Task<Doctor?> GetWithSchedulesAsync(Guid id, CancellationToken cancellationToken = default);
+    Task<Doctor?> GetWithSchedulesAndTimeOffsAsync(Guid id, CancellationToken cancellationToken = default);
     Task<IReadOnlyList<Doctor>> SearchBySpecialtyAsync(string specialty, CancellationToken cancellationToken = default);
     Task<(IReadOnlyList<Doctor> Items, int TotalCount)> GetPagedDoctorsAsync(
         string? specialty,

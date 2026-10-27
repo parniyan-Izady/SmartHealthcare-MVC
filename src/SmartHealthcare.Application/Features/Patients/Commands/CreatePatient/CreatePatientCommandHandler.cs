@@ -1,4 +1,5 @@
 using SmartHealthcare.Application.Common.CQRS;
+using SmartHealthcare.Application.Common.Exceptions;
 using SmartHealthcare.Application.Common.Interfaces;
 using SmartHealthcare.Application.DTOs;
 using SmartHealthcare.Application.Mappings;
@@ -38,8 +39,7 @@ public class CreatePatientCommandHandler : ICommandHandler<CreatePatientCommand,
 
         if (!succeeded)
         {
-            var errorMsg = string.Join(", ", errors);
-            throw new DomainException($"Failed to create user account: {errorMsg}");
+            throw new UserCreationFailedException("patient", errors);
         }
 
         var patient = request.ToEntity(userId);

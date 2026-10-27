@@ -1,4 +1,5 @@
 using SmartHealthcare.Application.Common.CQRS;
+using SmartHealthcare.Application.Common.Exceptions;
 using SmartHealthcare.Application.Common.Interfaces;
 using SmartHealthcare.Application.DTOs;
 using SmartHealthcare.Application.Mappings;
@@ -20,7 +21,7 @@ public class RegisterUserCommandHandler : ICommandHandler<RegisterUserCommand, A
         var existingUser = await _identityService.GetUserByEmailAsync(request.Email, cancellationToken);
         if (existingUser != null)
         {
-            throw new DomainException($"Email '{request.Email}' is already registered.");
+            throw new DuplicateEmailException(request.Email);
         }
 
         var (succeeded, userId, errors) = await _identityService.CreateUserAsync(
@@ -31,12 +32,11 @@ public class RegisterUserCommandHandler : ICommandHandler<RegisterUserCommand, A
 
         if (!succeeded)
         {
-            var errorList = string.Join(", ", errors);
-            throw new DomainException($"User registration failed: {errorList}");
+            throw new UserRegistrationException(errors);
         }
 
         var user = await _identityService.GetUserByIdAsync(userId, cancellationToken)
-            ?? throw new DomainException("Created user could not be retrieved.");
+            ?? throw new UserNotFoundException(userId);
 
         return user.ToResponse();
     }

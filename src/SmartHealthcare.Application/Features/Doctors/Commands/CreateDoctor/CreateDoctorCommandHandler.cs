@@ -46,8 +46,7 @@ public class CreateDoctorCommandHandler : ICommandHandler<CreateDoctorCommand, D
 
         if (!succeeded)
         {
-            var errorMsg = string.Join(", ", errors);
-            throw new DomainException($"Failed to create doctor user account: {errorMsg}");
+            throw new UserCreationFailedException("doctor", errors);
         }
 
         var doctor = request.ToEntity(userId);

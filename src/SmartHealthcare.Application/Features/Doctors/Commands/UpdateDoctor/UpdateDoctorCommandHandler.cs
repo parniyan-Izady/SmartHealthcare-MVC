@@ -5,6 +5,7 @@ using SmartHealthcare.Application.DTOs;
 using SmartHealthcare.Application.Mappings;
 using SmartHealthcare.Application.Repositories;
 using SmartHealthcare.Domain.Enums;
+using SmartHealthcare.Domain.ValueObjects;
 
 namespace SmartHealthcare.Application.Features.Doctors.Commands.UpdateDoctor;
 
@@ -37,7 +38,7 @@ public class UpdateDoctorCommandHandler : ICommandHandler<UpdateDoctorCommand, D
         }
 
         doctor.UpdateProfile(request.FirstName, request.LastName, doctor.Email, doctor.PhoneNumber);
-        doctor.UpdateDetails(request.MedicalSpecialty, request.ConsultationFee, request.OfficeAddress);
+        doctor.UpdateDetails(request.MedicalSpecialty, new Money(request.ConsultationFee), new Address(request.OfficeAddress));
 
         _doctorRepository.Update(doctor);
 

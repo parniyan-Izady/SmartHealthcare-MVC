@@ -1,6 +1,7 @@
 using SmartHealthcare.Application.DTOs;
 using SmartHealthcare.Application.Features.Doctors.Commands.CreateDoctor;
 using SmartHealthcare.Domain.Entities;
+using SmartHealthcare.Domain.ValueObjects;
 
 namespace SmartHealthcare.Application.Mappings;
 
@@ -29,12 +30,12 @@ public static class DoctorMappingExtensions
             identityUserId,
             command.FirstName,
             command.LastName,
-            command.Email,
-            command.PhoneNumber,
-            command.MedicalLicenseNumber,
+            new Email(command.Email),
+            new PhoneNumber(command.PhoneNumber),
+            new MedicalLicenseNumber(command.MedicalLicenseNumber),
             command.MedicalSpecialty,
-            command.ConsultationFee,
-            command.OfficeAddress
+            new Money(command.ConsultationFee),
+            new Address(command.OfficeAddress)
         );
     }
 }
