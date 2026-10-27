@@ -5,11 +5,9 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 namespace SmartHealthcare.Infrastructure.Migrations
 {
-    /// <inheritdoc />
-    public partial class AddDoctorScheduleAndTimeOff : Migration
+       public partial class AddDoctorScheduleAndTimeOff : Migration
     {
-        /// <inheritdoc />
-        protected override void Up(MigrationBuilder migrationBuilder)
+               protected override void Up(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.CreateTable(
                 name: "DoctorSchedules",
@@ -80,8 +78,7 @@ namespace SmartHealthcare.Infrastructure.Migrations
                 unique: true);
         }
 
-        /// <inheritdoc />
-        protected override void Down(MigrationBuilder migrationBuilder)
+               protected override void Down(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.DropTable(
                 name: "DoctorSchedules");

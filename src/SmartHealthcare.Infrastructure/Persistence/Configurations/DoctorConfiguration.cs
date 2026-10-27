@@ -22,14 +22,23 @@ public class DoctorConfiguration : IEntityTypeConfiguration<Doctor>
             .HasMaxLength(50);
 
         builder.Property(d => d.Email)
+            .HasConversion(
+                email => email.Value,
+                value => new SmartHealthcare.Domain.ValueObjects.Email(value))
             .IsRequired()
             .HasMaxLength(150);
 
         builder.Property(d => d.PhoneNumber)
+            .HasConversion(
+                phone => phone.Value,
+                value => new SmartHealthcare.Domain.ValueObjects.PhoneNumber(value))
             .IsRequired()
             .HasMaxLength(20);
 
         builder.Property(d => d.MedicalLicenseNumber)
+            .HasConversion(
+                license => license.Value,
+                value => new SmartHealthcare.Domain.ValueObjects.MedicalLicenseNumber(value))
             .IsRequired()
             .HasMaxLength(30);
 
@@ -50,6 +59,9 @@ public class DoctorConfiguration : IEntityTypeConfiguration<Doctor>
             .IsRequired();
 
         builder.Property(d => d.OfficeAddress)
+            .HasConversion(
+                address => address.ToString(),
+                value => new SmartHealthcare.Domain.ValueObjects.Address(value))
             .IsRequired()
             .HasMaxLength(200);
 
@@ -62,5 +74,11 @@ public class DoctorConfiguration : IEntityTypeConfiguration<Doctor>
             .WithOne(a => a.Doctor)
             .HasForeignKey(a => a.DoctorId)
             .OnDelete(DeleteBehavior.Restrict);
+
+        builder.Navigation(d => d.Schedules)
+            .UsePropertyAccessMode(PropertyAccessMode.Field);
+
+        builder.Navigation(d => d.TimeOffs)
+            .UsePropertyAccessMode(PropertyAccessMode.Field);
     }
 }

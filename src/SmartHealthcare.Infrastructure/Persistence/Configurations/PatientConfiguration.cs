@@ -13,7 +13,13 @@ public class PatientConfiguration : IEntityTypeConfiguration<Patient>
         builder.HasKey(p => p.Id);
         builder.Property(p => p.FirstName).IsRequired().HasMaxLength(50);
         builder.Property(p => p.LastName).IsRequired().HasMaxLength(50);
-        builder.Property(p => p.Email).IsRequired().HasMaxLength(150);
+        builder.Property(p => p.Email)
+            .HasConversion(
+                email => email.Value,
+                value => new SmartHealthcare.Domain.ValueObjects.Email(value))
+            .IsRequired()
+            .HasMaxLength(150);
+
         builder.Property(p => p.NationalCode)
             .HasConversion(
                 code => code.Value,
@@ -21,7 +27,14 @@ public class PatientConfiguration : IEntityTypeConfiguration<Patient>
             .IsRequired()
             .HasMaxLength(10);
         builder.HasIndex(p => p.NationalCode).IsUnique();
-        builder.Property(p => p.PhoneNumber).IsRequired().HasMaxLength(20);
+
+        builder.Property(p => p.PhoneNumber)
+            .HasConversion(
+                phone => phone.Value,
+                value => new SmartHealthcare.Domain.ValueObjects.PhoneNumber(value))
+            .IsRequired()
+            .HasMaxLength(20);
+
         builder.Property(p => p.Gender).HasConversion<string>().HasMaxLength(10);
 
         builder.HasOne<ApplicationUser>()

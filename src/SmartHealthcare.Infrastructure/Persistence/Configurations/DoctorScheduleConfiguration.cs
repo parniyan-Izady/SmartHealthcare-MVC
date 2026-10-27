@@ -19,8 +19,9 @@ public class DoctorScheduleConfiguration : IEntityTypeConfiguration<DoctorSchedu
         builder.Property(s => s.EndTime).IsRequired();
         builder.Property(s => s.SlotDurationMinutes).IsRequired();
         builder.Property(s => s.IsActive).IsRequired();
+        builder.Property(s => s.EffectiveFromUtc).IsRequired();
+        builder.Property(s => s.EffectiveToUtc).IsRequired(false);
 
-        // یک پزشک نمی‌تواند دو برنامه فعال برای یک روز هفته داشته باشد
         builder.HasIndex(s => new { s.DoctorId, s.DayOfWeek, s.IsActive });
 
         builder.HasOne(s => s.Doctor)
