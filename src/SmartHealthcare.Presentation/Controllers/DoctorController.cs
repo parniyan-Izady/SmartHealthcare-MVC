@@ -98,6 +98,11 @@ public class DoctorController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(DoctorCreateViewModel model, CancellationToken ct)
     {
+        if (!ModelState.IsValid)
+        {
+            return View(model);
+        }
+
         try
         {
             var command = new CreateDoctorCommand(
@@ -122,6 +127,16 @@ public class DoctorController : Controller
             {
                 ModelState.AddModelError(error.PropertyName, error.ErrorMessage);
             }
+            return View(model);
+        }
+        catch (DuplicateMedicalLicenseException ex)
+        {
+            ModelState.AddModelError(nameof(model.MedicalLicenseNumber), ex.Message);
+            return View(model);
+        }
+        catch (DuplicateEmailException ex)
+        {
+            ModelState.AddModelError(nameof(model.Email), ex.Message);
             return View(model);
         }
         catch (ForbiddenAccessException ex)
@@ -182,6 +197,11 @@ public class DoctorController : Controller
         if (id != model.Id)
         {
             return BadRequest();
+        }
+
+        if (!ModelState.IsValid)
+        {
+            return View(model);
         }
 
         try
@@ -305,18 +325,34 @@ public class DoctorController : Controller
             return RedirectToAction(nameof(Schedule), new { id = model.DoctorId });
         }
 
+        if (!TimeSpan.TryParse(model.StartTime, out var startTime) || !TimeSpan.TryParse(model.EndTime, out var endTime))
+        {
+            TempData["ErrorMessage"] = "Invalid time format. Please provide valid start and end times (e.g., 09:00).";
+            return RedirectToAction(nameof(Schedule), new { id = model.DoctorId });
+        }
+
         try
         {
-            var startTime = TimeSpan.Parse(model.StartTime);
-            var endTime = TimeSpan.Parse(model.EndTime);
-
             var command = new SetDoctorScheduleCommand(model.DoctorId, model.DayOfWeek, startTime, endTime, model.SlotDurationMinutes);
             await _sender.Send(command, ct);
             TempData["SuccessMessage"] = $"Schedule for {model.DayOfWeek} saved successfully.";
         }
-        catch (Exception ex)
+        catch (ValidationException ex)
+        {
+            TempData["ErrorMessage"] = string.Join("; ", ex.Errors.Select(e => e.ErrorMessage));
+        }
+        catch (ForbiddenAccessException ex)
         {
             TempData["ErrorMessage"] = ex.Message;
+        }
+        catch (DomainException ex)
+        {
+            TempData["ErrorMessage"] = ex.Message;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error setting schedule for doctor {DoctorId}", model.DoctorId);
+            TempData["ErrorMessage"] = "An error occurred while saving the schedule.";
         }
 
         return RedirectToAction(nameof(Schedule), new { id = model.DoctorId });
@@ -329,12 +365,32 @@ public class DoctorController : Controller
     {
         try
         {
-            await _sender.Send(new DeleteDoctorScheduleCommand(doctorId, dayOfWeek), ct);
-            TempData["SuccessMessage"] = $"Schedule for {dayOfWeek} removed.";
+            bool removed = await _sender.Send(new DeleteDoctorScheduleCommand(doctorId, dayOfWeek), ct);
+            if (!removed)
+            {
+                TempData["ErrorMessage"] = $"No active schedule found for {dayOfWeek} to remove.";
+            }
+            else
+            {
+                TempData["SuccessMessage"] = $"Schedule for {dayOfWeek} removed successfully.";
+            }
+        }
+        catch (ValidationException ex)
+        {
+            TempData["ErrorMessage"] = string.Join("; ", ex.Errors.Select(e => e.ErrorMessage));
+        }
+        catch (ForbiddenAccessException ex)
+        {
+            TempData["ErrorMessage"] = ex.Message;
+        }
+        catch (DomainException ex)
+        {
+            TempData["ErrorMessage"] = ex.Message;
         }
         catch (Exception ex)
         {
-            TempData["ErrorMessage"] = ex.Message;
+            _logger.LogError(ex, "Error deleting schedule for doctor {DoctorId}", doctorId);
+            TempData["ErrorMessage"] = "An error occurred while removing the schedule.";
         }
 
         return RedirectToAction(nameof(Schedule), new { id = doctorId });

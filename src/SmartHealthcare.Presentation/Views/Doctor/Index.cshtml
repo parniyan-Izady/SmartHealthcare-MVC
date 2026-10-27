@@ -1,10 +1,9 @@
-@model DoctorListViewModel
+﻿@model DoctorListViewModel
 @{
     ViewData["Title"] = "Medical Specialists";
 }
 
 <div class="space-y-6">
-    <!-- Header with Action -->
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
             <h1 class="text-2xl font-bold text-slate-900 tracking-tight">Doctors Directory</h1>
@@ -18,7 +17,6 @@
         }
     </div>
 
-    <!-- Search & Filter Bar -->
     <form method="get" asp-action="Index" class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm grid grid-cols-1 sm:grid-cols-4 gap-3">
         <div class="sm:col-span-2 relative">
             <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400">
@@ -44,7 +42,6 @@
         </div>
     </form>
 
-    <!-- Doctors Cards / Table Grid -->
     @if (!Model.Doctors.Any())
     {
         <div class="bg-white rounded-2xl border border-slate-200 p-12 text-center">
@@ -107,7 +104,6 @@
             }
         </div>
 
-        <!-- Pagination -->
         @if (Model.TotalPages > 1)
         {
             <div class="flex items-center justify-between bg-white px-4 py-3 rounded-2xl border border-slate-200 text-sm">

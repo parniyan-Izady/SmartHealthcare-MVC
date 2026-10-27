@@ -1,15 +1,13 @@
-@model DoctorDetailsViewModel
+﻿@model DoctorDetailsViewModel
 @{
     ViewData["Title"] = $"Dr. {Model.Doctor.FullName}";
 }
 
 <div class="max-w-4xl mx-auto space-y-6">
-    <!-- Top Back Link -->
     <a asp-action="Index" class="inline-flex items-center gap-2 text-xs font-semibold text-slate-500 hover:text-teal-600">
         <i class="fa-solid fa-arrow-left"></i> Back to Doctors
     </a>
 
-    <!-- Profile Header Card -->
     <div class="bg-white p-8 rounded-2xl border border-slate-200 shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
         <div class="flex items-center gap-5">
             <div class="w-20 h-20 rounded-2xl bg-teal-50 text-teal-700 flex items-center justify-center font-bold text-3xl shadow-inner">
@@ -55,9 +53,7 @@
         </div>
     </div>
 
-    <!-- Details Grid -->
     <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <!-- Contact & Location -->
         <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
             <h2 class="font-bold text-slate-900 text-base border-b border-slate-100 pb-3 flex items-center gap-2">
                 <i class="fa-solid fa-address-card text-teal-600"></i> Contact Information
@@ -74,7 +70,6 @@
             </div>
         </div>
 
-        <!-- Clinical & Financial -->
         <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
             <h2 class="font-bold text-slate-900 text-base border-b border-slate-100 pb-3 flex items-center gap-2">
                 <i class="fa-solid fa-stethoscope text-teal-600"></i> Consultation Details

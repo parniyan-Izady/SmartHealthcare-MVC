@@ -1,4 +1,4 @@
-@model SmartHealthcare.Presentation.ViewModels.Doctor.DoctorScheduleViewModel
+﻿@model SmartHealthcare.Presentation.ViewModels.Doctor.DoctorScheduleViewModel
 @using SmartHealthcare.Presentation.ViewModels.Doctor
 @{
     ViewData["Title"] = "Manage Schedule";
@@ -35,7 +35,6 @@
             </button>
         </div>
 
-        <!-- Add/Edit Form -->
         <div id="addScheduleForm" class="hidden mb-6 p-5 bg-slate-50 rounded-xl border border-slate-200">
             <h2 class="text-sm font-semibold text-slate-700 mb-4 uppercase tracking-wider">Add or Update Schedule Day</h2>
             <form asp-controller="Doctor" asp-action="SetSchedule" method="post" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 items-end">
@@ -76,7 +75,6 @@
             </form>
         </div>
 
-        <!-- Schedule Table -->
         @if (!Model.Schedules.Any())
         {
             <div class="text-center py-10 text-slate-400">
