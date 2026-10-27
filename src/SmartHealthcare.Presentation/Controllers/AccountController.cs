@@ -220,10 +220,8 @@ public class AccountController : Controller
         var model = new UserProfileViewModel
         {
             UserId = user.Id,
-            Email = user.Email,
-            Role = user.Role.ToString(),
-            PhoneNumber = user.PhoneNumber ?? string.Empty,
-            CreatedAtUtc = user.CreatedAtUtc
+            Email = user.Email ?? string.Empty,
+            Role = user.Role.ToString()
         };
 
         if (user.Role == UserRole.Patient)
@@ -233,12 +231,13 @@ public class AccountController : Controller
             {
                 model.FirstName = patient.FirstName;
                 model.LastName = patient.LastName;
-                model.PhoneNumber = patient.PhoneNumber?.Value ?? user.PhoneNumber ?? string.Empty;
+                model.PhoneNumber = patient.PhoneNumber?.Value ?? string.Empty;
                 model.NationalCode = patient.NationalCode?.Value;
                 model.DateOfBirth = patient.DateOfBirth;
                 model.Gender = patient.Gender.ToString();
-                model.InsuranceNumber = patient.InsuranceNumber;
+                model.InsuranceNumber = patient.MedicalInsuranceNumber;
                 model.BloodGroup = patient.BloodGroup;
+                model.CreatedAtUtc = patient.CreatedAtUtc;
             }
         }
         else if (user.Role == UserRole.Doctor)
@@ -248,15 +247,23 @@ public class AccountController : Controller
             {
                 model.FirstName = doctor.FirstName;
                 model.LastName = doctor.LastName;
-                model.PhoneNumber = doctor.PhoneNumber?.Value ?? user.PhoneNumber ?? string.Empty;
+                model.PhoneNumber = doctor.PhoneNumber?.Value ?? string.Empty;
                 model.MedicalLicenseNumber = doctor.MedicalLicenseNumber?.Value;
                 model.MedicalSpecialty = doctor.MedicalSpecialty;
                 model.ConsultationFee = doctor.ConsultationFee?.Amount;
                 model.OfficeAddress = doctor.OfficeAddress?.ToString();
+                model.CreatedAtUtc = doctor.CreatedAtUtc;
             }
         }
         else
         {
+            var staff = await _identityService.GetStaffMemberByIdAsync(userId, ct);
+            if (staff != null)
+            {
+                model.PhoneNumber = staff.PhoneNumber ?? string.Empty;
+                model.CreatedAtUtc = staff.CreatedAtUtc;
+            }
+
             var parts = (User.Identity?.Name ?? "").Split(' ', 2);
             model.FirstName = parts.Length > 0 ? parts[0] : "";
             model.LastName = parts.Length > 1 ? parts[1] : "";
@@ -289,7 +296,7 @@ public class AccountController : Controller
                 return NotFound();
             }
 
-            model.Email = user.Email;
+            model.Email = user.Email ?? string.Empty;
             model.Role = user.Role.ToString();
 
             if (user.Role == UserRole.Patient)
@@ -336,7 +343,7 @@ public class AccountController : Controller
             {
                 await _identityService.UpdateStaffMemberAsync(new UpdateStaffMemberDto(
                     user.Id,
-                    user.Email,
+                    user.Email ?? string.Empty,
                     model.PhoneNumber.Trim(),
                     user.Role
                 ), ct);
