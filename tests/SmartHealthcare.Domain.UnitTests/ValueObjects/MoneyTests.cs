@@ -47,4 +47,14 @@ public class MoneyTests
         m1.Should().NotBe(m2);
         m1.Should().NotBe(m3);
     }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    [InlineData(null)]
+    public void Constructor_WhenCurrencyIsEmpty_ShouldThrowInvalidCurrencyException(string? invalidCurrency)
+    {
+        var act = () => new Money(100, invalidCurrency!);
+        act.Should().Throw<InvalidCurrencyException>();
+    }
 }

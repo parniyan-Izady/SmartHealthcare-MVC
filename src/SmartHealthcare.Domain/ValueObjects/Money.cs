@@ -23,7 +23,7 @@ public sealed class Money : ValueObject
 
         if (string.IsNullOrWhiteSpace(currency))
         {
-            throw new ArgumentException("Currency cannot be empty.", nameof(currency));
+            throw new InvalidCurrencyException();
         }
 
         Amount = amount;

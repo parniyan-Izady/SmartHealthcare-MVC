@@ -1,4 +1,4 @@
-using FluentAssertions;
+﻿using FluentAssertions;
 using SmartHealthcare.Domain.Exceptions;
 using SmartHealthcare.Domain.ValueObjects;
 using Xunit;
@@ -11,8 +11,8 @@ public class PhoneNumberTests
     [InlineData("")]
     [InlineData(" ")]
     [InlineData(null)]
-    [InlineData("123")] // too short
-    [InlineData("123456789012345678901")] // too long
+    [InlineData("123")]
+    [InlineData("123456789012345678901")]
     public void Constructor_WhenInvalid_ShouldThrowInvalidPhoneNumberException(string? invalidPhone)
     {
         var act = () => new PhoneNumber(invalidPhone!);
