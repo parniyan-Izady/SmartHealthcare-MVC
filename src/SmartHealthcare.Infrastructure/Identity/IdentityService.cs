@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.Identity;
+﻿using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using SmartHealthcare.Application.Common.Interfaces;
 using SmartHealthcare.Application.DTOs;
@@ -140,7 +140,6 @@ public class IdentityService : IIdentityService
             return (false, new[] { "Staff member not found." });
         }
 
-        // Email uniqueness check if changed
         if (!string.Equals(user.Email, dto.Email, StringComparison.OrdinalIgnoreCase))
         {
             var emailInUse = await _userManager.FindByEmailAsync(dto.Email);

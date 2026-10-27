@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Identity;
+using SmartHealthcare.Application.Common.Exceptions;
 using SmartHealthcare.Application.Common.Interfaces;
 using SmartHealthcare.Application.DTOs;
 using SmartHealthcare.Application.Repositories;
@@ -83,8 +84,7 @@ public class SignInService : ISignInService
         await _signInManager.SignOutAsync();
     }
 
-    /// Gets the current user's info after they pass the first step (password authentication).
-    public async Task<UserDto?> GetTwoFactorAuthenticationUserAsync()
+       public async Task<UserDto?> GetTwoFactorAuthenticationUserAsync()
     {
         var user = await _signInManager.GetTwoFactorAuthenticationUserAsync();
         if (user == null)
@@ -99,22 +99,18 @@ public class SignInService : ISignInService
             user.IsActive);
     }
 
-    /// Finds the user by email and generates a one-time OTP code for email or SMS delivery.
-    public async Task<string> GenerateTwoFactorTokenAsync(string email, string provider = "Email")
+       public async Task<string> GenerateTwoFactorTokenAsync(string email, string provider = "Email")
     {
         var user = await _userManager.FindByEmailAsync(email);
         if (user == null)
         {
-            throw new InvalidOperationException($"User with email '{email}' not found.");
+            throw new UserNotFoundException(email);
         }
 
         return await _userManager.GenerateTwoFactorTokenAsync(user, provider);
     }
 
-    /// Verifies the 2FA state and entered code:
-    /// - If valid: signs in and refreshes custom claims.
-    /// - If failed: returns account lockout or invalid code error.
-    public async Task<(bool Succeeded, bool IsLockedOut, string? ErrorMessage)> TwoFactorSignInAsync(
+       public async Task<(bool Succeeded, bool IsLockedOut, string? ErrorMessage)> TwoFactorSignInAsync(
         string provider,
         string code,
         bool isPersistent,
@@ -170,7 +166,6 @@ public class SignInService : ISignInService
 
         if (additionalClaims.Count > 0)
         {
-            // Re-issue cookie with custom claims (DoctorId/PatientId/Name) to avoid extra DB queries.
             await _signInManager.SignInWithClaimsAsync(user, isPersistent, additionalClaims);
         }
     }
