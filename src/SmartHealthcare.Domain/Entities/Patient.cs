@@ -1,5 +1,6 @@
 using SmartHealthcare.Domain.Common;
 using SmartHealthcare.Domain.Enums;
+using SmartHealthcare.Domain.Events.Patients;
 using SmartHealthcare.Domain.Exceptions;
 using SmartHealthcare.Domain.ValueObjects;
 
@@ -53,6 +54,15 @@ public class Patient : BaseEntity, IAggregateRoot
         Gender = gender;
         MedicalInsuranceNumber = insuranceNumber;
         BloodGroup = bloodGroup;
+
+        AddDomainEvent(new PatientRegisteredEvent(
+            Id,
+            IdentityUserId,
+            FirstName,
+            LastName,
+            Email.Value,
+            PhoneNumber.Value,
+            NationalCode.Value));
     }
 
     public void UpdateProfile(string firstName, string lastName, Email email, PhoneNumber phoneNumber)
@@ -65,6 +75,13 @@ public class Patient : BaseEntity, IAggregateRoot
         Email = email;
         PhoneNumber = phoneNumber;
         MarkUpdated();
+
+        AddDomainEvent(new PatientContactInfoUpdatedEvent(
+            Id,
+            FirstName,
+            LastName,
+            Email.Value,
+            PhoneNumber.Value));
     }
 
     public void UpdateMedicalInfo(string? insuranceNumber, string? bloodGroup)
@@ -72,5 +89,10 @@ public class Patient : BaseEntity, IAggregateRoot
         MedicalInsuranceNumber = insuranceNumber;
         BloodGroup = bloodGroup;
         MarkUpdated();
+
+        AddDomainEvent(new PatientMedicalInfoUpdatedEvent(
+            Id,
+            MedicalInsuranceNumber,
+            BloodGroup));
     }
 }
