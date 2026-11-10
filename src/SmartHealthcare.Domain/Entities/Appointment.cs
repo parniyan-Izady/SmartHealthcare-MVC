@@ -1,5 +1,6 @@
 using SmartHealthcare.Domain.Common;
 using SmartHealthcare.Domain.Enums;
+using SmartHealthcare.Domain.Events.Appointments;
 using SmartHealthcare.Domain.Exceptions;
 using SmartHealthcare.Domain.ValueObjects;
 
@@ -35,6 +36,14 @@ public class Appointment : BaseEntity, IAggregateRoot
         AppointmentEndUtc = timeRange.EndUtc;
         ReasonForVisit = reason;
         Status = AppointmentStatus.Scheduled;
+
+        AddDomainEvent(new AppointmentBookedEvent(
+            Id,
+            PatientId,
+            DoctorId,
+            AppointmentStartUtc,
+            AppointmentEndUtc,
+            ReasonForVisit));
     }
 
 
@@ -58,6 +67,8 @@ public class Appointment : BaseEntity, IAggregateRoot
         Status = AppointmentStatus.Cancelled;
         CancellationReason = reason;
         MarkUpdated();
+
+        AddDomainEvent(new AppointmentCancelledEvent(Id, PatientId, DoctorId, reason));
     }
 
     public void Complete()
@@ -74,6 +85,8 @@ public class Appointment : BaseEntity, IAggregateRoot
 
         Status = AppointmentStatus.Completed;
         MarkUpdated();
+
+        AddDomainEvent(new AppointmentCompletedEvent(Id, PatientId, DoctorId));
     }
 
     public void MarkNoShow()
@@ -90,6 +103,8 @@ public class Appointment : BaseEntity, IAggregateRoot
 
         Status = AppointmentStatus.NoShow;
         MarkUpdated();
+
+        AddDomainEvent(new AppointmentMarkedNoShowEvent(Id, PatientId, DoctorId));
     }
 
     public void MarkNeedsRescheduling(string? reason = null)
@@ -105,6 +120,8 @@ public class Appointment : BaseEntity, IAggregateRoot
             CancellationReason = reason;
         }
         MarkUpdated();
+
+        AddDomainEvent(new AppointmentMarkedNeedsReschedulingEvent(Id, PatientId, DoctorId, reason));
     }
 
     public void Reschedule(DateTimeRange newTimeRange)
@@ -124,10 +141,22 @@ public class Appointment : BaseEntity, IAggregateRoot
             throw new AppointmentAlreadyCompletedException(Id);
         }
 
+        var oldStartUtc = AppointmentStartUtc;
+        var oldEndUtc = AppointmentEndUtc;
+
         AppointmentStartUtc = newTimeRange.StartUtc;
         AppointmentEndUtc = newTimeRange.EndUtc;
         Status = AppointmentStatus.Scheduled;
         CancellationReason = null;
         MarkUpdated();
+
+        AddDomainEvent(new AppointmentRescheduledEvent(
+            Id,
+            PatientId,
+            DoctorId,
+            oldStartUtc,
+            oldEndUtc,
+            newTimeRange.StartUtc,
+            newTimeRange.EndUtc));
     }
 }
