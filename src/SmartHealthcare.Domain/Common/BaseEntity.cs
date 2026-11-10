@@ -13,6 +13,25 @@ public abstract class BaseEntity
     public DateTime? DeletedAtUtc { get; protected set; }
     public Guid? DeletedBy { get; protected set; }
 
+    private readonly List<IDomainEvent> _domainEvents = new();
+    [System.ComponentModel.DataAnnotations.Schema.NotMapped]
+    public IReadOnlyCollection<IDomainEvent> DomainEvents => _domainEvents.AsReadOnly();
+
+    public void AddDomainEvent(IDomainEvent domainEvent)
+    {
+        _domainEvents.Add(domainEvent);
+    }
+
+    public void RemoveDomainEvent(IDomainEvent domainEvent)
+    {
+        _domainEvents.Remove(domainEvent);
+    }
+
+    public void ClearDomainEvents()
+    {
+        _domainEvents.Clear();
+    }
+
     public void MarkCreated(Guid? createdBy = null)
     {
         CreatedAtUtc = DateTime.UtcNow;
