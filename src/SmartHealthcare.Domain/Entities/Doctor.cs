@@ -1,4 +1,5 @@
 using SmartHealthcare.Domain.Common;
+using SmartHealthcare.Domain.Events.Doctors;
 using SmartHealthcare.Domain.Exceptions;
 using SmartHealthcare.Domain.ValueObjects;
 
@@ -64,6 +65,8 @@ public class Doctor : BaseEntity, IAggregateRoot
         Email = email;
         PhoneNumber = phoneNumber;
         MarkUpdated();
+
+        AddDomainEvent(new DoctorProfileUpdatedEvent(Id, FirstName, LastName, Email.Value, PhoneNumber.Value));
     }
 
     public void UpdateDetails(string specialty, Money consultationFee, Address officeAddress)
@@ -71,10 +74,21 @@ public class Doctor : BaseEntity, IAggregateRoot
         if (consultationFee is null) throw new InvalidConsultationFeeException();
         if (officeAddress is null) throw new InvalidAddressException();
 
+        var oldFee = ConsultationFee;
+
         MedicalSpecialty = specialty;
         ConsultationFee = consultationFee;
         OfficeAddress = officeAddress;
         MarkUpdated();
+
+        if (oldFee is null || oldFee.Amount != consultationFee.Amount || oldFee.Currency != consultationFee.Currency)
+        {
+            AddDomainEvent(new DoctorConsultationFeeChangedEvent(
+                Id,
+                oldFee?.Amount ?? 0,
+                consultationFee.Amount,
+                consultationFee.Currency));
+        }
     }
 
 
@@ -105,6 +119,15 @@ public class Doctor : BaseEntity, IAggregateRoot
         var schedule = new DoctorSchedule(Id, dayOfWeek, slot, effectiveFrom, effectiveTo);
         _schedules.Add(schedule);
         MarkUpdated();
+
+        AddDomainEvent(new DoctorScheduleUpdatedEvent(
+            Id,
+            dayOfWeek,
+            slot.StartTime,
+            slot.EndTime,
+            effectiveFrom,
+            effectiveTo));
+
         return schedule;
     }
 
@@ -140,12 +163,30 @@ public class Doctor : BaseEntity, IAggregateRoot
             existing.Update(slot, effectiveFromUtc, effectiveToUtc);
             existing.Activate();
             MarkUpdated();
+
+            AddDomainEvent(new DoctorScheduleUpdatedEvent(
+                Id,
+                dayOfWeek,
+                slot.StartTime,
+                slot.EndTime,
+                effectiveFrom,
+                effectiveTo));
+
             return existing;
         }
 
         var schedule = new DoctorSchedule(Id, dayOfWeek, slot, effectiveFrom, effectiveTo);
         _schedules.Add(schedule);
         MarkUpdated();
+
+        AddDomainEvent(new DoctorScheduleUpdatedEvent(
+            Id,
+            dayOfWeek,
+            slot.StartTime,
+            slot.EndTime,
+            effectiveFrom,
+            effectiveTo));
+
         return schedule;
     }
 
@@ -163,6 +204,7 @@ public class Doctor : BaseEntity, IAggregateRoot
         }
 
         MarkUpdated();
+        AddDomainEvent(new DoctorScheduleRemovedEvent(Id, dayOfWeek));
         return true;
     }
 
@@ -176,6 +218,7 @@ public class Doctor : BaseEntity, IAggregateRoot
 
         schedule.MarkDeleted();
         MarkUpdated();
+        AddDomainEvent(new DoctorScheduleRemovedEvent(Id, schedule.DayOfWeek));
         return true;
     }
 
@@ -204,6 +247,7 @@ public class Doctor : BaseEntity, IAggregateRoot
             {
                 existingTimeOff.UpdateReason(reason);
                 MarkUpdated();
+                AddDomainEvent(new DoctorTimeOffScheduledEvent(Id, targetDate, reason));
             }
             return existingTimeOff;
         }
@@ -211,6 +255,9 @@ public class Doctor : BaseEntity, IAggregateRoot
         var timeOff = new DoctorTimeOff(Id, targetDate, reason);
         _timeOffs.Add(timeOff);
         MarkUpdated();
+
+        AddDomainEvent(new DoctorTimeOffScheduledEvent(Id, targetDate, reason));
+
         return timeOff;
     }
 
@@ -225,6 +272,7 @@ public class Doctor : BaseEntity, IAggregateRoot
 
         timeOff.MarkDeleted();
         MarkUpdated();
+        AddDomainEvent(new DoctorTimeOffCancelledEvent(Id, targetDate));
         return true;
     }
 
@@ -238,6 +286,7 @@ public class Doctor : BaseEntity, IAggregateRoot
 
         timeOff.MarkDeleted();
         MarkUpdated();
+        AddDomainEvent(new DoctorTimeOffCancelledEvent(Id, timeOff.DateUtc));
         return true;
     }
 
@@ -329,7 +378,7 @@ public class Doctor : BaseEntity, IAggregateRoot
         var slotOffset = startUtc.TimeOfDay - schedule.StartTime;
         if (slotOffset.TotalMinutes % schedule.SlotDurationMinutes != 0)
         {
-            throw new AppointmentSlotAlignmentException(startUtc, schedule.SlotDurationMinutes);
+            throw new AppointmentSlotMismatchException(startUtc, schedule.SlotDurationMinutes);
         }
     }
 }
