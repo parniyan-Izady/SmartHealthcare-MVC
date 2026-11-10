@@ -7,4 +7,7 @@ public class AppointmentAlreadyCompletedException : DomainException
 
     public AppointmentAlreadyCompletedException(Guid appointmentId)
         : base($"Appointment with ID ({appointmentId}) has already been completed and cannot be modified.") { }
+
+    public AppointmentAlreadyCompletedException(string message)
+        : base(message) { }
 }

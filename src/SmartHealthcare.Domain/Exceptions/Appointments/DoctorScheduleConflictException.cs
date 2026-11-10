@@ -7,4 +7,7 @@ public class DoctorScheduleConflictException : DomainException
 
     public DoctorScheduleConflictException(Guid doctorId, DateTime startUtc, DateTime endUtc)
         : base($"Doctor ({doctorId}) is not available between ({startUtc:u}) and ({endUtc:u}).") { }
+
+    public DoctorScheduleConflictException(string message)
+        : base(message) { }
 }
