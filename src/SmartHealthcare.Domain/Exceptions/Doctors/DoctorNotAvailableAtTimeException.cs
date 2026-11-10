@@ -9,6 +9,9 @@ public class DoctorNotAvailableAtTimeException : DomainException
     public TimeSpan WorkingEndTime { get; }
     public DateTime DateUtc { get; }
 
+    public DoctorNotAvailableAtTimeException()
+        : base("Doctor is not available at the requested time.") { }
+
     public DoctorNotAvailableAtTimeException(
         Guid doctorId,
         TimeSpan startTime,
@@ -25,4 +28,7 @@ public class DoctorNotAvailableAtTimeException : DomainException
         WorkingEndTime = workingEndTime;
         DateUtc = dateUtc;
     }
+
+    public DoctorNotAvailableAtTimeException(string message)
+        : base(message) { }
 }
