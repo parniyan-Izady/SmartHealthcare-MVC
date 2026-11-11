@@ -1,4 +1,5 @@
 using FluentAssertions;
+using Microsoft.Extensions.Logging;
 using Moq;
 using SmartHealthcare.Application.Common.Interfaces;
 using SmartHealthcare.Application.Features.DoctorSchedules.Commands.SetDoctorTimeOff;
@@ -14,17 +15,25 @@ public class SetDoctorTimeOffCommandHandlerTests
 {
     private readonly Mock<IDoctorRepository> _doctorRepositoryMock = new();
     private readonly Mock<IAppointmentRepository> _appointmentRepositoryMock = new();
+    private readonly Mock<ICurrentUserService> _currentUserServiceMock = new();
+    private readonly Mock<ILogger<SetDoctorTimeOffCommandHandler>> _loggerMock = new();
     private readonly SetDoctorTimeOffCommandHandler _handler;
 
     public SetDoctorTimeOffCommandHandlerTests()
     {
+        _currentUserServiceMock
+            .Setup(x => x.IsInRole(SmartHealthcare.Domain.Enums.UserRole.SuperAdmin, SmartHealthcare.Domain.Enums.UserRole.Admin))
+            .Returns(true);
+
         _appointmentRepositoryMock
             .Setup(x => x.GetDoctorAppointmentsForDateAsync(It.IsAny<Guid>(), It.IsAny<DateTime>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new List<Appointment>());
 
         _handler = new SetDoctorTimeOffCommandHandler(
             _doctorRepositoryMock.Object,
-            _appointmentRepositoryMock.Object);
+            _appointmentRepositoryMock.Object,
+            _currentUserServiceMock.Object,
+            _loggerMock.Object);
     }
 
     [Fact]

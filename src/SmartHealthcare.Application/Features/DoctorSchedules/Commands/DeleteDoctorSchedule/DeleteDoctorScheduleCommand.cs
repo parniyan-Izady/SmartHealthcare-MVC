@@ -2,4 +2,4 @@ using SmartHealthcare.Application.Common.CQRS;
 
 namespace SmartHealthcare.Application.Features.DoctorSchedules.Commands.DeleteDoctorSchedule;
 
-public record DeleteDoctorScheduleCommand(Guid DoctorId, DayOfWeek DayOfWeek) : ICommand<bool>;
+public record DeleteDoctorScheduleCommand(Guid DoctorId, Guid ScheduleId) : ICommand<bool>;

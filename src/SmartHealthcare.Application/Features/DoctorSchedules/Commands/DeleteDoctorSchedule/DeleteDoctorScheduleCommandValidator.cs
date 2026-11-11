@@ -9,7 +9,7 @@ public class DeleteDoctorScheduleCommandValidator : AbstractValidator<DeleteDoct
         RuleFor(x => x.DoctorId)
             .NotEmpty().WithMessage("Doctor ID is required.");
 
-        RuleFor(x => x.DayOfWeek)
-            .IsInEnum().WithMessage("A valid day of week must be selected.");
+        RuleFor(x => x.ScheduleId)
+            .NotEmpty().WithMessage("Schedule ID is required.");
     }
 }

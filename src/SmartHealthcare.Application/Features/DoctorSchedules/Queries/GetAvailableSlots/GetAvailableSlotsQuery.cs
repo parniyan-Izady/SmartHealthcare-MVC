@@ -3,4 +3,4 @@ using SmartHealthcare.Application.DTOs;
 
 namespace SmartHealthcare.Application.Features.DoctorSchedules.Queries.GetAvailableSlots;
 
-public record GetAvailableSlotsQuery(Guid DoctorId, DateTime Date) : IQuery<DoctorAvailabilityDto>;
+public record GetAvailableSlotsQuery(Guid DoctorId, DateOnly Date) : IQuery<DoctorAvailabilityDto>;

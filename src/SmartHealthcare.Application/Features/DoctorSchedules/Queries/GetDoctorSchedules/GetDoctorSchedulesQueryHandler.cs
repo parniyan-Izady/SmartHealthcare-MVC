@@ -23,6 +23,7 @@ public class GetDoctorSchedulesQueryHandler : IQueryHandler<GetDoctorSchedulesQu
         return doctor.Schedules
             .Where(s => !s.IsDeleted)
             .OrderBy(s => s.DayOfWeek)
+            .ThenBy(s => s.StartTime)
             .Select(s => new DoctorScheduleDto(
                 s.Id,
                 s.DoctorId,

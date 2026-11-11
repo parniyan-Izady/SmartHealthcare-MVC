@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using SmartHealthcare.Application.Common.CQRS;
 using SmartHealthcare.Application.Common.Exceptions;
 using SmartHealthcare.Application.DTOs;
@@ -10,42 +11,49 @@ public class GetAvailableSlotsQueryHandler : IQueryHandler<GetAvailableSlotsQuer
 {
     private readonly IDoctorRepository _doctorRepository;
     private readonly IAppointmentRepository _appointmentRepository;
+    private readonly ILogger<GetAvailableSlotsQueryHandler> _logger;
 
     public GetAvailableSlotsQueryHandler(
         IDoctorRepository doctorRepository,
-        IAppointmentRepository appointmentRepository)
+        IAppointmentRepository appointmentRepository,
+        ILogger<GetAvailableSlotsQueryHandler> logger)
     {
         _doctorRepository = doctorRepository;
         _appointmentRepository = appointmentRepository;
+        _logger = logger;
     }
 
     public async Task<DoctorAvailabilityDto> Handle(GetAvailableSlotsQuery request, CancellationToken cancellationToken)
     {
         var doctor = await _doctorRepository.GetWithSchedulesAndTimeOffsAsync(request.DoctorId, cancellationToken);
         if (doctor is null)
+        {
+            _logger.LogInformation("Available slots requested for non-existing Doctor ID {DoctorId}.", request.DoctorId);
             throw new DoctorNotFoundException(request.DoctorId);
+        }
 
-        var dateUtc = request.Date.Date;
+        var date = request.Date;
+        var dateUtc = date.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
 
         if (doctor.IsOnTimeOff(dateUtc))
         {
             return new DoctorAvailabilityDto(
                 request.DoctorId,
                 $"Dr. {doctor.FirstName} {doctor.LastName}",
-                dateUtc,
+                date,
                 HasSchedule: false,
                 IsTimeOff: true,
                 Slots: []
             );
         }
 
-        var schedule = doctor.GetActiveScheduleFor(dateUtc);
-        if (schedule is null || !schedule.IsActive)
+        var schedules = doctor.GetActiveSchedulesForDate(dateUtc);
+        if (schedules.Count == 0)
         {
             return new DoctorAvailabilityDto(
                 request.DoctorId,
                 $"Dr. {doctor.FirstName} {doctor.LastName}",
-                dateUtc,
+                date,
                 HasSchedule: false,
                 IsTimeOff: false,
                 Slots: []
@@ -55,12 +63,16 @@ public class GetAvailableSlotsQueryHandler : IQueryHandler<GetAvailableSlotsQuer
         var existingAppointments = await _appointmentRepository.GetDoctorAppointmentsForDateAsync(
             request.DoctorId, dateUtc, cancellationToken);
 
-        var slots = GenerateSlots(schedule, dateUtc, existingAppointments);
+        var slots = new List<TimeSlotDto>();
+        foreach (var schedule in schedules)
+        {
+            slots.AddRange(GenerateSlots(schedule, date, existingAppointments));
+        }
 
         return new DoctorAvailabilityDto(
             request.DoctorId,
             $"Dr. {doctor.FirstName} {doctor.LastName}",
-            dateUtc,
+            date,
             HasSchedule: true,
             IsTimeOff: false,
             Slots: slots
@@ -69,7 +81,7 @@ public class GetAvailableSlotsQueryHandler : IQueryHandler<GetAvailableSlotsQuer
 
     private static List<TimeSlotDto> GenerateSlots(
         SmartHealthcare.Domain.Entities.DoctorSchedule schedule,
-        DateTime dateUtc,
+        DateOnly date,
         IReadOnlyList<SmartHealthcare.Domain.Entities.Appointment> existingAppointments)
     {
         var slots = new List<TimeSlotDto>();
@@ -79,7 +91,8 @@ public class GetAvailableSlotsQueryHandler : IQueryHandler<GetAvailableSlotsQuer
 
         while (currentTime + duration <= schedule.EndTime)
         {
-            var slotStart = dateUtc.Add(currentTime);
+            var timeOnly = TimeOnly.FromTimeSpan(currentTime);
+            var slotStart = date.ToDateTime(timeOnly, DateTimeKind.Utc);
             var slotEnd = slotStart + duration;
 
             var isBooked = existingAppointments.Any(a =>

@@ -1,4 +1,5 @@
 ﻿using FluentAssertions;
+using Microsoft.Extensions.Logging;
 using Moq;
 using SmartHealthcare.Application.Common.Exceptions;
 using SmartHealthcare.Application.Common.Interfaces;
@@ -15,13 +16,15 @@ public class SetDoctorScheduleCommandHandlerTests
 {
     private readonly Mock<IDoctorRepository> _doctorRepositoryMock = new();
     private readonly Mock<ICurrentUserService> _currentUserServiceMock = new();
+    private readonly Mock<ILogger<SetDoctorScheduleCommandHandler>> _loggerMock = new();
     private readonly SetDoctorScheduleCommandHandler _handler;
 
     public SetDoctorScheduleCommandHandlerTests()
     {
         _handler = new SetDoctorScheduleCommandHandler(
             _doctorRepositoryMock.Object,
-            _currentUserServiceMock.Object);
+            _currentUserServiceMock.Object,
+            _loggerMock.Object);
     }
 
     [Fact]
@@ -40,7 +43,7 @@ public class SetDoctorScheduleCommandHandlerTests
     }
 
     [Fact]
-    public async Task Handle_WhenUserIsNotStaffAndNotSameDoctor_ShouldThrowForbiddenAccessException()
+    public async Task Handle_WhenUserIsNotStaffAndNotSameDoctor_ShouldThrowDoctorNotFoundException()
     {
         var doctorId = Guid.NewGuid();
         var doctorUserId = Guid.NewGuid();
@@ -63,8 +66,7 @@ public class SetDoctorScheduleCommandHandlerTests
 
         var act = () => _handler.Handle(command, CancellationToken.None);
 
-        await act.Should().ThrowAsync<ForbiddenAccessException>()
-            .WithMessage("You can only manage your own schedule.");
+        await act.Should().ThrowAsync<DoctorNotFoundException>();
     }
 
     [Fact]

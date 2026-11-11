@@ -11,7 +11,7 @@ public class GetAvailableSlotsQueryValidatorTests
     [Fact]
     public void Validate_WhenDoctorIdIsEmpty_ShouldHaveValidationError()
     {
-        var query = new GetAvailableSlotsQuery(Guid.Empty, DateTime.UtcNow.Date);
+        var query = new GetAvailableSlotsQuery(Guid.Empty, DateOnly.FromDateTime(DateTime.UtcNow));
 
         var result = _validator.TestValidate(query);
 
@@ -33,7 +33,7 @@ public class GetAvailableSlotsQueryValidatorTests
     [Fact]
     public void Validate_WhenQueryIsValid_ShouldNotHaveAnyErrors()
     {
-        var query = new GetAvailableSlotsQuery(Guid.NewGuid(), DateTime.UtcNow.Date);
+        var query = new GetAvailableSlotsQuery(Guid.NewGuid(), DateOnly.FromDateTime(DateTime.UtcNow));
 
         var result = _validator.TestValidate(query);
 

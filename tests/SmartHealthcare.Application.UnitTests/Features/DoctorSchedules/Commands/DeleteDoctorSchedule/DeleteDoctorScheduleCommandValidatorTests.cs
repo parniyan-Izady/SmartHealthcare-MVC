@@ -11,7 +11,7 @@ public class DeleteDoctorScheduleCommandValidatorTests
     [Fact]
     public void Validate_WhenDoctorIdIsEmpty_ShouldHaveValidationError()
     {
-        var command = new DeleteDoctorScheduleCommand(Guid.Empty, DayOfWeek.Saturday);
+        var command = new DeleteDoctorScheduleCommand(Guid.Empty, Guid.NewGuid());
 
         var result = _validator.TestValidate(command);
 
@@ -20,20 +20,20 @@ public class DeleteDoctorScheduleCommandValidatorTests
     }
 
     [Fact]
-    public void Validate_WhenDayOfWeekIsInvalidEnum_ShouldHaveValidationError()
+    public void Validate_WhenScheduleIdIsEmpty_ShouldHaveValidationError()
     {
-        var command = new DeleteDoctorScheduleCommand(Guid.NewGuid(), (DayOfWeek)99);
+        var command = new DeleteDoctorScheduleCommand(Guid.NewGuid(), Guid.Empty);
 
         var result = _validator.TestValidate(command);
 
-        result.ShouldHaveValidationErrorFor(x => x.DayOfWeek)
-              .WithErrorMessage("A valid day of week must be selected.");
+        result.ShouldHaveValidationErrorFor(x => x.ScheduleId)
+              .WithErrorMessage("Schedule ID is required.");
     }
 
     [Fact]
     public void Validate_WhenCommandIsValid_ShouldNotHaveAnyErrors()
     {
-        var command = new DeleteDoctorScheduleCommand(Guid.NewGuid(), DayOfWeek.Monday);
+        var command = new DeleteDoctorScheduleCommand(Guid.NewGuid(), Guid.NewGuid());
 
         var result = _validator.TestValidate(command);
 
