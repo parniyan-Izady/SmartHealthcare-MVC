@@ -23,7 +23,7 @@ public class CreateStaffCommandHandler : ICommandHandler<CreateStaffCommand, Gui
     {
         if (request.Role == UserRole.Admin && !_currentUserService.IsInRole(UserRole.SuperAdmin))
         {
-            throw new ForbiddenAccessException("Only SuperAdmin has permission to create new Admin accounts.");
+            throw new ForbiddenAccessException();
         }
 
         var existingUser = await _identityService.GetUserByEmailAsync(request.Email, cancellationToken);

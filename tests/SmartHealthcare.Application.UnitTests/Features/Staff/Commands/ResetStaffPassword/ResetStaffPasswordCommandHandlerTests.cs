@@ -1,4 +1,5 @@
 ﻿using FluentAssertions;
+using Microsoft.Extensions.Logging;
 using Moq;
 using SmartHealthcare.Application.Common.Exceptions;
 using SmartHealthcare.Application.Common.Interfaces;
@@ -14,16 +15,19 @@ public class ResetStaffPasswordCommandHandlerTests
 {
     private readonly Mock<IIdentityService> _identityServiceMock;
     private readonly Mock<ICurrentUserService> _currentUserServiceMock;
+    private readonly Mock<ILogger<ResetStaffPasswordCommandHandler>> _loggerMock;
     private readonly ResetStaffPasswordCommandHandler _handler;
 
     public ResetStaffPasswordCommandHandlerTests()
     {
         _identityServiceMock = new Mock<IIdentityService>();
         _currentUserServiceMock = new Mock<ICurrentUserService>();
+        _loggerMock = new Mock<ILogger<ResetStaffPasswordCommandHandler>>();
 
         _handler = new ResetStaffPasswordCommandHandler(
             _identityServiceMock.Object,
-            _currentUserServiceMock.Object);
+            _currentUserServiceMock.Object,
+            _loggerMock.Object);
     }
 
     [Fact]
@@ -41,7 +45,7 @@ public class ResetStaffPasswordCommandHandlerTests
     }
 
     [Fact]
-    public async Task Handle_WhenTargetIsAdminAndCurrentUserIsNotSuperAdmin_ShouldThrowForbiddenAccessException()
+    public async Task Handle_WhenTargetIsAdminAndCurrentUserIsNotSuperAdmin_ShouldThrowStaffMemberNotFoundException()
     {
         var targetId = Guid.NewGuid();
         var command = new ResetStaffPasswordCommand(targetId, "NewSecretPassword123!");
@@ -64,7 +68,7 @@ public class ResetStaffPasswordCommandHandlerTests
 
         var act = async () => await _handler.Handle(command, CancellationToken.None);
 
-        await act.Should().ThrowAsync<ForbiddenAccessException>();
+        await act.Should().ThrowAsync<StaffMemberNotFoundException>();
     }
 
     [Fact]
@@ -129,7 +133,7 @@ public class ResetStaffPasswordCommandHandlerTests
     }
 
     [Fact]
-    public async Task Handle_WhenTargetIsSuperAdmin_ShouldThrowForbiddenAccessException()
+    public async Task Handle_WhenTargetIsSuperAdmin_ShouldThrowStaffMemberNotFoundException()
     {
         var targetId = Guid.NewGuid();
         var command = new ResetStaffPasswordCommand(targetId, "NewSecretPassword123!");
@@ -148,6 +152,6 @@ public class ResetStaffPasswordCommandHandlerTests
 
         var act = async () => await _handler.Handle(command, CancellationToken.None);
 
-        await act.Should().ThrowAsync<ForbiddenAccessException>();
+        await act.Should().ThrowAsync<StaffMemberNotFoundException>();
     }
 }

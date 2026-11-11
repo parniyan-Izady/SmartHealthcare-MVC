@@ -1,4 +1,5 @@
 using MediatR;
+using Microsoft.Extensions.Logging;
 using SmartHealthcare.Application.Common.CQRS;
 using SmartHealthcare.Application.Common.Exceptions;
 using SmartHealthcare.Application.Common.Interfaces;
@@ -12,20 +13,26 @@ public class UpdateStaffCommandHandler : ICommandHandler<UpdateStaffCommand>
 {
     private readonly IIdentityService _identityService;
     private readonly ICurrentUserService _currentUserService;
+    private readonly ILogger<UpdateStaffCommandHandler> _logger;
 
     public UpdateStaffCommandHandler(
         IIdentityService identityService,
-        ICurrentUserService currentUserService)
+        ICurrentUserService currentUserService,
+        ILogger<UpdateStaffCommandHandler> logger)
     {
         _identityService = identityService;
         _currentUserService = currentUserService;
+        _logger = logger;
     }
 
     public async Task<Unit> Handle(UpdateStaffCommand request, CancellationToken cancellationToken)
     {
+        var currentUserId = _currentUserService.UserId;
         var existingStaff = await _identityService.GetStaffMemberByIdAsync(request.Id, cancellationToken);
         if (existingStaff == null)
         {
+            _logger.LogInformation("Staff member with ID {StaffId} was not found in the database. Requested by User {UserId}.",
+                request.Id, currentUserId);
             throw new StaffMemberNotFoundException(request.Id);
         }
 
@@ -33,12 +40,20 @@ public class UpdateStaffCommandHandler : ICommandHandler<UpdateStaffCommand>
 
         if (existingStaff.Role == UserRole.SuperAdmin || (existingStaff.Role == UserRole.Admin && !isSuperAdmin))
         {
-            throw new ForbiddenAccessException("You do not have permission to edit this account.");
+            _logger.LogWarning(
+                "[SECURITY_MASK: 403->404] Actual violation was FORBIDDEN (403), masked as NOT FOUND (404). User {UserId} attempted to update Staff member {StaffId} (Role: {StaffRole}) without authorization.",
+                currentUserId, existingStaff.Id, existingStaff.Role);
+
+            throw new StaffMemberNotFoundException(request.Id);
         }
 
         if (request.Role != existingStaff.Role && !isSuperAdmin)
         {
-            throw new ForbiddenAccessException("Only SuperAdmin has permission to change staff roles.");
+            _logger.LogWarning(
+                "Forbidden role change. User {UserId} attempted to change role of Staff member {StaffId} to {NewRole}.",
+                currentUserId, existingStaff.Id, request.Role);
+
+            throw new ForbiddenAccessException();
         }
 
         var targetRole = isSuperAdmin ? request.Role : existingStaff.Role;

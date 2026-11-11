@@ -1,4 +1,5 @@
 using MediatR;
+using Microsoft.Extensions.Logging;
 using SmartHealthcare.Application.Common.CQRS;
 using SmartHealthcare.Application.Common.Exceptions;
 using SmartHealthcare.Application.Common.Interfaces;
@@ -11,20 +12,26 @@ public class ResetStaffPasswordCommandHandler : ICommandHandler<ResetStaffPasswo
 {
     private readonly IIdentityService _identityService;
     private readonly ICurrentUserService _currentUserService;
+    private readonly ILogger<ResetStaffPasswordCommandHandler> _logger;
 
     public ResetStaffPasswordCommandHandler(
         IIdentityService identityService,
-        ICurrentUserService currentUserService)
+        ICurrentUserService currentUserService,
+        ILogger<ResetStaffPasswordCommandHandler> logger)
     {
         _identityService = identityService;
         _currentUserService = currentUserService;
+        _logger = logger;
     }
 
     public async Task<Unit> Handle(ResetStaffPasswordCommand request, CancellationToken cancellationToken)
     {
+        var currentUserId = _currentUserService.UserId;
         var staffMember = await _identityService.GetStaffMemberByIdAsync(request.Id, cancellationToken);
         if (staffMember == null)
         {
+            _logger.LogInformation("Staff member with ID {StaffId} was not found in the database. Requested by User {UserId}.",
+                request.Id, currentUserId);
             throw new StaffMemberNotFoundException(request.Id);
         }
 
@@ -32,7 +39,11 @@ public class ResetStaffPasswordCommandHandler : ICommandHandler<ResetStaffPasswo
 
         if (staffMember.Role == UserRole.SuperAdmin || (staffMember.Role == UserRole.Admin && !isSuperAdmin))
         {
-            throw new ForbiddenAccessException("You do not have permission to reset the password for this account.");
+            _logger.LogWarning(
+                "[SECURITY_MASK: 403->404] Actual violation was FORBIDDEN (403), masked as NOT FOUND (404). User {UserId} attempted to reset password for Staff member {StaffId} (Role: {StaffRole}) without authorization.",
+                currentUserId, staffMember.Id, staffMember.Role);
+
+            throw new StaffMemberNotFoundException(request.Id);
         }
 
         var (succeeded, errors) = await _identityService.ResetPasswordAsync(request.Id, request.NewPassword, cancellationToken);

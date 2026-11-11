@@ -1,4 +1,5 @@
 ﻿using FluentAssertions;
+using Microsoft.Extensions.Logging;
 using Moq;
 using SmartHealthcare.Application.Common.Exceptions;
 using SmartHealthcare.Application.Common.Interfaces;
@@ -14,16 +15,19 @@ public class ToggleStaffStatusCommandHandlerTests
 {
     private readonly Mock<IIdentityService> _identityServiceMock;
     private readonly Mock<ICurrentUserService> _currentUserServiceMock;
+    private readonly Mock<ILogger<ToggleStaffStatusCommandHandler>> _loggerMock;
     private readonly ToggleStaffStatusCommandHandler _handler;
 
     public ToggleStaffStatusCommandHandlerTests()
     {
         _identityServiceMock = new Mock<IIdentityService>();
         _currentUserServiceMock = new Mock<ICurrentUserService>();
+        _loggerMock = new Mock<ILogger<ToggleStaffStatusCommandHandler>>();
 
         _handler = new ToggleStaffStatusCommandHandler(
             _identityServiceMock.Object,
-            _currentUserServiceMock.Object);
+            _currentUserServiceMock.Object,
+            _loggerMock.Object);
     }
 
     [Fact]
@@ -41,7 +45,7 @@ public class ToggleStaffStatusCommandHandlerTests
     }
 
     [Fact]
-    public async Task Handle_WhenTargetIsSuperAdmin_ShouldThrowForbiddenAccessException()
+    public async Task Handle_WhenTargetIsSuperAdmin_ShouldThrowStaffMemberNotFoundException()
     {
         var targetId = Guid.NewGuid();
         var command = new ToggleStaffStatusCommand(targetId);
@@ -60,12 +64,11 @@ public class ToggleStaffStatusCommandHandlerTests
 
         var act = async () => await _handler.Handle(command, CancellationToken.None);
 
-        await act.Should().ThrowAsync<ForbiddenAccessException>()
-            .WithMessage("*cannot be deactivated*");
+        await act.Should().ThrowAsync<StaffMemberNotFoundException>();
     }
 
     [Fact]
-    public async Task Handle_WhenTargetIsAdminAndCurrentUserIsNotSuperAdmin_ShouldThrowForbiddenAccessException()
+    public async Task Handle_WhenTargetIsAdminAndCurrentUserIsNotSuperAdmin_ShouldThrowStaffMemberNotFoundException()
     {
         var targetId = Guid.NewGuid();
         var command = new ToggleStaffStatusCommand(targetId);
@@ -88,8 +91,7 @@ public class ToggleStaffStatusCommandHandlerTests
 
         var act = async () => await _handler.Handle(command, CancellationToken.None);
 
-        await act.Should().ThrowAsync<ForbiddenAccessException>()
-            .WithMessage("*Only SuperAdmin can manage Admin accounts*");
+        await act.Should().ThrowAsync<StaffMemberNotFoundException>();
     }
 
     [Fact]
