@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using SmartHealthcare.Application.Common.CQRS;
 using SmartHealthcare.Application.Common.Exceptions;
 using SmartHealthcare.Application.Common.Interfaces;
@@ -10,29 +11,39 @@ public class CompleteAppointmentCommandHandler : ICommandHandler<CompleteAppoint
 {
     private readonly IAppointmentRepository _appointmentRepository;
     private readonly ICurrentUserService _currentUserService;
+    private readonly ILogger<CompleteAppointmentCommandHandler> _logger;
 
     public CompleteAppointmentCommandHandler(
         IAppointmentRepository appointmentRepository,
-        ICurrentUserService currentUserService)
+        ICurrentUserService currentUserService,
+        ILogger<CompleteAppointmentCommandHandler> logger)
     {
         _appointmentRepository = appointmentRepository;
         _currentUserService = currentUserService;
+        _logger = logger;
     }
 
     public async Task<bool> Handle(CompleteAppointmentCommand request, CancellationToken cancellationToken)
     {
+        var currentUserId = _currentUserService.UserId;
         var appointment = await _appointmentRepository.GetWithDetailsAsync(request.Id, cancellationToken);
         if (appointment is null)
         {
+            _logger.LogInformation("Appointment with ID {AppointmentId} was not found. Requested by User {UserId}.",
+                request.Id, currentUserId);
             return false;
         }
 
         var isAdminOrStaff = _currentUserService.IsInRole(UserRole.SuperAdmin, UserRole.Admin, UserRole.Receptionist);
-        var isAssignedDoctor = appointment.DoctorId == _currentUserService.DoctorId;
+        var isAssignedDoctor = _currentUserService.DoctorId.HasValue && appointment.DoctorId == _currentUserService.DoctorId.Value;
 
         if (!isAdminOrStaff && !isAssignedDoctor)
         {
-            throw new ForbiddenAccessException("Only the attending doctor, receptionist, or an administrator can mark an appointment as completed.");
+            _logger.LogWarning(
+                "[SECURITY_MASK: 403->404] Actual violation was FORBIDDEN (403), masked as NOT FOUND (return false). User {UserId} attempted to complete Appointment {AppointmentId} without authorization.",
+                currentUserId, appointment.Id);
+
+            return false;
         }
 
         appointment.Complete();

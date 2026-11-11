@@ -29,7 +29,6 @@ public class GetAppointmentByIdQueryHandler : IQueryHandler<GetAppointmentByIdQu
             return null;
         }
 
-        var currentUserId = _currentUserService.UserId;
         var isStaff = _currentUserService.IsInRole(UserRole.SuperAdmin, UserRole.Admin, UserRole.Receptionist);
 
         if (!isStaff)
@@ -39,19 +38,19 @@ public class GetAppointmentByIdQueryHandler : IQueryHandler<GetAppointmentByIdQu
 
             bool isAuthorized = false;
 
-            if (isDoctor && appointment.DoctorId == _currentUserService.DoctorId)
+            if (isDoctor && _currentUserService.DoctorId.HasValue && appointment.DoctorId == _currentUserService.DoctorId.Value)
             {
                 isAuthorized = true;
             }
 
-            if (isPatient && appointment.PatientId == _currentUserService.PatientId)
+            if (isPatient && _currentUserService.PatientId.HasValue && appointment.PatientId == _currentUserService.PatientId.Value)
             {
                 isAuthorized = true;
             }
 
             if (!isAuthorized)
             {
-                throw new ForbiddenAccessException("You do not have permission to view this appointment.");
+                return null;
             }
         }
 

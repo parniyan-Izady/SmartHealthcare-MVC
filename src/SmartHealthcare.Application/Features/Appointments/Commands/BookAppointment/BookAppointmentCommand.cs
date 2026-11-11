@@ -7,6 +7,5 @@ public record BookAppointmentCommand(
     Guid PatientId,
     Guid DoctorId,
     DateTime StartTimeUtc,
-    DateTime EndTimeUtc,
     string? ReasonForVisit
 ) : ICommand<AppointmentResponse>;

@@ -1,4 +1,5 @@
 using FluentAssertions;
+using Microsoft.Extensions.Logging;
 using Moq;
 using SmartHealthcare.Application.Common.Exceptions;
 using SmartHealthcare.Application.Common.Interfaces;
@@ -19,6 +20,7 @@ public class BookAppointmentCommandHandlerTests
     private readonly Mock<IPatientRepository> _patientRepositoryMock = new();
     private readonly Mock<IDoctorRepository> _doctorRepositoryMock = new();
     private readonly Mock<ICurrentUserService> _currentUserServiceMock = new();
+    private readonly Mock<ILogger<BookAppointmentCommandHandler>> _loggerMock = new();
     private readonly BookAppointmentCommandHandler _handler;
 
     public BookAppointmentCommandHandlerTests()
@@ -27,7 +29,8 @@ public class BookAppointmentCommandHandlerTests
             _appointmentRepositoryMock.Object,
             _patientRepositoryMock.Object,
             _doctorRepositoryMock.Object,
-            _currentUserServiceMock.Object);
+            _currentUserServiceMock.Object,
+            _loggerMock.Object);
     }
 
     [Fact]
@@ -38,7 +41,7 @@ public class BookAppointmentCommandHandlerTests
             .ReturnsAsync((Patient?)null);
 
         var command = new BookAppointmentCommand(
-            patientId, Guid.NewGuid(), DateTime.UtcNow.AddDays(1), DateTime.UtcNow.AddDays(1).AddMinutes(30), "Checkup");
+            patientId, Guid.NewGuid(), DateTime.UtcNow.AddDays(1), "Checkup");
 
         var act = () => _handler.Handle(command, CancellationToken.None);
 
@@ -46,7 +49,7 @@ public class BookAppointmentCommandHandlerTests
     }
 
     [Fact]
-    public async Task Handle_WhenUserHasNoPermissionForPatient_ShouldThrowForbiddenAccessException()
+    public async Task Handle_WhenUserHasNoPermissionForPatient_ShouldThrowPatientNotFoundException()
     {
         var patientUserId = Guid.NewGuid();
         var patient = CreateTestPatient(patientUserId);
@@ -60,11 +63,11 @@ public class BookAppointmentCommandHandlerTests
             .Returns(Guid.NewGuid());
 
         var command = new BookAppointmentCommand(
-            patient.Id, Guid.NewGuid(), DateTime.UtcNow.AddDays(1), DateTime.UtcNow.AddDays(1).AddMinutes(30), "Checkup");
+            patient.Id, Guid.NewGuid(), DateTime.UtcNow.AddDays(1), "Checkup");
 
         var act = () => _handler.Handle(command, CancellationToken.None);
 
-        await act.Should().ThrowAsync<ForbiddenAccessException>();
+        await act.Should().ThrowAsync<PatientNotFoundException>();
     }
 
     [Fact]
@@ -84,7 +87,7 @@ public class BookAppointmentCommandHandlerTests
             .ReturnsAsync((Doctor?)null);
 
         var command = new BookAppointmentCommand(
-            patient.Id, doctorId, DateTime.UtcNow.AddDays(1), DateTime.UtcNow.AddDays(1).AddMinutes(30), "Checkup");
+            patient.Id, doctorId, DateTime.UtcNow.AddDays(1), "Checkup");
 
         var act = () => _handler.Handle(command, CancellationToken.None);
 
@@ -106,9 +109,8 @@ public class BookAppointmentCommandHandlerTests
             .ReturnsAsync(doctor);
 
         var startTime = DateTime.UtcNow.Date.AddDays(1).AddHours(10);
-        var endTime = startTime.AddMinutes(30);
 
-        var command = new BookAppointmentCommand(patient.Id, doctor.Id, startTime, endTime, "Checkup");
+        var command = new BookAppointmentCommand(patient.Id, doctor.Id, startTime, "Checkup");
 
         var act = () => _handler.Handle(command, CancellationToken.None);
 
@@ -134,9 +136,8 @@ public class BookAppointmentCommandHandlerTests
 
         // 3:00 AM is way outside 09:00 - 17:00
         var startTime = appointmentDate.AddHours(3);
-        var endTime = startTime.AddMinutes(30);
 
-        var command = new BookAppointmentCommand(patient.Id, doctor.Id, startTime, endTime, "Early visit");
+        var command = new BookAppointmentCommand(patient.Id, doctor.Id, startTime, "Early visit");
 
         var act = () => _handler.Handle(command, CancellationToken.None);
 
@@ -162,9 +163,8 @@ public class BookAppointmentCommandHandlerTests
             .ReturnsAsync(doctor);
 
         var startTime = appointmentDate.AddHours(10);
-        var endTime = startTime.AddMinutes(30);
 
-        var command = new BookAppointmentCommand(patient.Id, doctor.Id, startTime, endTime, "Checkup");
+        var command = new BookAppointmentCommand(patient.Id, doctor.Id, startTime, "Checkup");
 
         var act = () => _handler.Handle(command, CancellationToken.None);
 
@@ -197,7 +197,7 @@ public class BookAppointmentCommandHandlerTests
         _appointmentRepositoryMock.Setup(r => r.GetDoctorAppointmentsForDateAsync(doctor.Id, startTime, It.IsAny<CancellationToken>()))
             .ReturnsAsync(new List<Appointment> { existing });
 
-        var command = new BookAppointmentCommand(patient.Id, doctor.Id, startTime, endTime, "New visit");
+        var command = new BookAppointmentCommand(patient.Id, doctor.Id, startTime, "New visit");
 
         var act = () => _handler.Handle(command, CancellationToken.None);
 
@@ -212,7 +212,7 @@ public class BookAppointmentCommandHandlerTests
         var doctor = CreateTestDoctor();
 
         var startTime = DateTime.UtcNow.Date.AddDays(1).AddHours(11);
-        var endTime = startTime.AddMinutes(30);
+        var expectedEndTime = startTime.AddMinutes(30);
 
         doctor.AddSchedule(startTime.DayOfWeek, new TimeSlot(new TimeSpan(8, 0, 0), new TimeSpan(18, 0, 0), 30));
 
@@ -228,7 +228,7 @@ public class BookAppointmentCommandHandlerTests
         _appointmentRepositoryMock.Setup(r => r.GetDoctorAppointmentsForDateAsync(doctor.Id, startTime, It.IsAny<CancellationToken>()))
             .ReturnsAsync(new List<Appointment>());
 
-        var command = new BookAppointmentCommand(patient.Id, doctor.Id, startTime, endTime, "Annual checkup");
+        var command = new BookAppointmentCommand(patient.Id, doctor.Id, startTime, "Annual checkup");
 
         var result = await _handler.Handle(command, CancellationToken.None);
 
@@ -236,7 +236,7 @@ public class BookAppointmentCommandHandlerTests
         result.PatientId.Should().Be(patient.Id);
         result.DoctorId.Should().Be(doctor.Id);
         result.StartUtc.Should().Be(startTime);
-        result.EndUtc.Should().Be(endTime);
+        result.EndUtc.Should().Be(expectedEndTime);
         result.ReasonForVisit.Should().Be("Annual checkup");
 
         _appointmentRepositoryMock.Verify(r => r.AddAsync(It.IsAny<Appointment>(), It.IsAny<CancellationToken>()), Times.Once);

@@ -15,12 +15,25 @@ public class BookAppointmentCommandValidatorTests
             Guid.Empty,
             Guid.NewGuid(),
             DateTime.UtcNow.AddHours(2),
-            DateTime.UtcNow.AddHours(3),
             "Checkup");
 
         var result = _validator.TestValidate(command);
 
         result.ShouldHaveValidationErrorFor(x => x.PatientId);
+    }
+
+    [Fact]
+    public void Validate_WhenDoctorIdIsEmpty_ShouldHaveValidationError()
+    {
+        var command = new BookAppointmentCommand(
+            Guid.NewGuid(),
+            Guid.Empty,
+            DateTime.UtcNow.AddHours(2),
+            "Checkup");
+
+        var result = _validator.TestValidate(command);
+
+        result.ShouldHaveValidationErrorFor(x => x.DoctorId);
     }
 
     [Fact]
@@ -30,7 +43,6 @@ public class BookAppointmentCommandValidatorTests
             Guid.NewGuid(),
             Guid.NewGuid(),
             DateTime.UtcNow.AddMinutes(-10),
-            DateTime.UtcNow.AddHours(1),
             "Checkup");
 
         var result = _validator.TestValidate(command);
@@ -40,35 +52,14 @@ public class BookAppointmentCommandValidatorTests
     }
 
     [Fact]
-    public void Validate_WhenEndTimeIsBeforeStartTime_ShouldHaveValidationError()
-    {
-        var startTime = DateTime.UtcNow.AddHours(2);
-        var endTime = startTime.AddHours(-1);
-
-        var command = new BookAppointmentCommand(
-            Guid.NewGuid(),
-            Guid.NewGuid(),
-            startTime,
-            endTime,
-            "Checkup");
-
-        var result = _validator.TestValidate(command);
-
-        result.ShouldHaveValidationErrorFor(x => x.EndTimeUtc)
-              .WithErrorMessage("End time must be after start time.");
-    }
-
-    [Fact]
     public void Validate_WhenCommandIsValid_ShouldNotHaveAnyValidationErrors()
     {
         var startTime = DateTime.UtcNow.AddHours(2);
-        var endTime = startTime.AddHours(1);
 
         var command = new BookAppointmentCommand(
             Guid.NewGuid(),
             Guid.NewGuid(),
             startTime,
-            endTime,
             "Routine checkup");
 
         var result = _validator.TestValidate(command);
