@@ -11,11 +11,4 @@ public abstract class NotFoundException : Exception
         EntityName = entityName;
         Key = key;
     }
-
-    protected NotFoundException(string message)
-        : base(message)
-    {
-        EntityName = string.Empty;
-        Key = string.Empty;
-    }
 }

@@ -4,7 +4,7 @@ namespace SmartHealthcare.Application.Common.Exceptions;
 
 public class IdentityOperationException : DomainException
 {
-    public IEnumerable<string> Errors { get; }
+    public IReadOnlyCollection<string> Errors { get; }
 
     public IdentityOperationException(string message)
         : base(message)
@@ -15,12 +15,12 @@ public class IdentityOperationException : DomainException
     public IdentityOperationException(string message, IEnumerable<string> errors)
         : base(message)
     {
-        Errors = errors ?? Array.Empty<string>();
+        Errors = (errors ?? Array.Empty<string>()).ToList().AsReadOnly();
     }
 
     public IdentityOperationException(IEnumerable<string> errors)
         : base(string.Join("; ", errors ?? Array.Empty<string>()))
     {
-        Errors = errors ?? Array.Empty<string>();
+        Errors = (errors ?? Array.Empty<string>()).ToList().AsReadOnly();
     }
 }
