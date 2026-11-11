@@ -4,7 +4,6 @@ using SmartHealthcare.Application.Common.Interfaces;
 using SmartHealthcare.Application.DTOs;
 using SmartHealthcare.Application.Mappings;
 using SmartHealthcare.Application.Repositories;
-using SmartHealthcare.Domain.Entities;
 using SmartHealthcare.Domain.Enums;
 using SmartHealthcare.Domain.Exceptions;
 
