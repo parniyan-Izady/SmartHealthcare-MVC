@@ -4,6 +4,7 @@ using SmartHealthcare.Application.Common.CQRS;
 using SmartHealthcare.Application.Common.Exceptions;
 using SmartHealthcare.Application.Common.Interfaces;
 using SmartHealthcare.Application.DTOs;
+using SmartHealthcare.Application.Mappings;
 using SmartHealthcare.Domain.Enums;
 using SmartHealthcare.Domain.Exceptions;
 
@@ -57,13 +58,7 @@ public class UpdateStaffCommandHandler : ICommandHandler<UpdateStaffCommand>
         }
 
         var targetRole = isSuperAdmin ? request.Role : existingStaff.Role;
-
-        var updateDto = new UpdateStaffMemberDto(
-            request.Id,
-            request.Email,
-            request.PhoneNumber,
-            targetRole
-        );
+        var updateDto = request.ToDto(targetRole);
 
         var (succeeded, errors) = await _identityService.UpdateStaffMemberAsync(updateDto, cancellationToken);
 

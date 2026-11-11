@@ -1,6 +1,7 @@
 using SmartHealthcare.Application.Common.CQRS;
 using SmartHealthcare.Application.Common.Exceptions;
 using SmartHealthcare.Application.DTOs;
+using SmartHealthcare.Application.Mappings;
 using SmartHealthcare.Application.Repositories;
 
 namespace SmartHealthcare.Application.Features.DoctorSchedules.Queries.GetDoctorSchedules;
@@ -24,14 +25,7 @@ public class GetDoctorSchedulesQueryHandler : IQueryHandler<GetDoctorSchedulesQu
             .Where(s => !s.IsDeleted)
             .OrderBy(s => s.DayOfWeek)
             .ThenBy(s => s.StartTime)
-            .Select(s => new DoctorScheduleDto(
-                s.Id,
-                s.DoctorId,
-                s.DayOfWeek.ToString(),
-                s.StartTime.ToString(@"hh\:mm"),
-                s.EndTime.ToString(@"hh\:mm"),
-                s.SlotDurationMinutes,
-                s.IsActive
-            )).ToList();
+            .Select(s => s.ToDto())
+            .ToList();
     }
 }

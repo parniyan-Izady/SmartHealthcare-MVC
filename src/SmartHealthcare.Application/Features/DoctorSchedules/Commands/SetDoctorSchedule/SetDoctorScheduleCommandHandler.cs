@@ -3,6 +3,7 @@ using SmartHealthcare.Application.Common.CQRS;
 using SmartHealthcare.Application.Common.Exceptions;
 using SmartHealthcare.Application.Common.Interfaces;
 using SmartHealthcare.Application.DTOs;
+using SmartHealthcare.Application.Mappings;
 using SmartHealthcare.Application.Repositories;
 using SmartHealthcare.Domain.Entities;
 using SmartHealthcare.Domain.Enums;
@@ -54,14 +55,6 @@ public class SetDoctorScheduleCommandHandler : ICommandHandler<SetDoctorSchedule
 
         _doctorRepository.Update(doctor);
 
-        return new DoctorScheduleDto(
-            schedule.Id,
-            schedule.DoctorId,
-            schedule.DayOfWeek.ToString(),
-            schedule.StartTime.ToString(@"hh\:mm"),
-            schedule.EndTime.ToString(@"hh\:mm"),
-            schedule.SlotDurationMinutes,
-            schedule.IsActive
-        );
+        return schedule.ToDto();
     }
 }

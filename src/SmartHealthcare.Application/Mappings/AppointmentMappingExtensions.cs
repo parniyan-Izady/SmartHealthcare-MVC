@@ -31,12 +31,12 @@ public static class AppointmentMappingExtensions
         );
     }
 
-    public static Appointment ToEntity(this BookAppointmentCommand command)
+    public static Appointment ToEntity(this BookAppointmentCommand command, DateTime endTimeUtc)
     {
         return new Appointment(
             command.PatientId,
             command.DoctorId,
-            new DateTimeRange(command.StartTimeUtc, command.EndTimeUtc),
+            new DateTimeRange(command.StartTimeUtc, endTimeUtc),
             command.ReasonForVisit
         );
     }
