@@ -23,7 +23,7 @@ public class DeleteDoctorCommandHandler : ICommandHandler<DeleteDoctorCommand, b
     {
         if (!_currentUserService.IsInRole(UserRole.SuperAdmin, UserRole.Admin))
         {
-            throw new ForbiddenAccessException("Only administrators can delete doctor profiles.");
+            throw new ForbiddenAccessException();
         }
 
         var doctor = await _doctorRepository.GetByIdAsync(request.Id, cancellationToken);

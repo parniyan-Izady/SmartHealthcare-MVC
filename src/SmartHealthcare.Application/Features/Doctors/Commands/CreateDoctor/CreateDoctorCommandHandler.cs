@@ -30,7 +30,7 @@ public class CreateDoctorCommandHandler : ICommandHandler<CreateDoctorCommand, D
     {
         if (!_currentUserService.IsInRole(UserRole.SuperAdmin, UserRole.Admin))
         {
-            throw new ForbiddenAccessException("Only administrators can register doctor profiles.");
+            throw new ForbiddenAccessException();
         }
         var existingDoctor = await _doctorRepository.GetByLicenseNumberAsync(request.MedicalLicenseNumber, cancellationToken);
         if (existingDoctor is not null)

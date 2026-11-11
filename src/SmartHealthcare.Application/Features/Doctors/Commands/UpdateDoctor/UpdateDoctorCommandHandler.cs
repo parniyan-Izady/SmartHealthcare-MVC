@@ -24,17 +24,15 @@ public class UpdateDoctorCommandHandler : ICommandHandler<UpdateDoctorCommand, D
 
     public async Task<DoctorResponse?> Handle(UpdateDoctorCommand request, CancellationToken cancellationToken)
     {
+        if (!_currentUserService.IsInRole(UserRole.SuperAdmin, UserRole.Admin))
+        {
+            throw new ForbiddenAccessException();
+        }
+
         var doctor = await _doctorRepository.GetWithDetailsAsync(request.Id, cancellationToken);
         if (doctor is null)
         {
             return null;
-        }
-
-        var isAdmin = _currentUserService.IsInRole(UserRole.SuperAdmin, UserRole.Admin);
-
-        if (!isAdmin && doctor.Id != _currentUserService.DoctorId)
-        {
-            throw new ForbiddenAccessException("You do not have permission to update this doctor's profile.");
         }
 
         doctor.UpdateProfile(request.FirstName, request.LastName, doctor.Email, doctor.PhoneNumber);
