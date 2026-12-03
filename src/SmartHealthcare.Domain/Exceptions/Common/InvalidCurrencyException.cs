@@ -2,9 +2,6 @@ namespace SmartHealthcare.Domain.Exceptions;
 
 public class InvalidCurrencyException : DomainException
 {
-    public InvalidCurrencyException()
-        : base("Currency cannot be empty.") { }
-
-    public InvalidCurrencyException(string message)
+    public InvalidCurrencyException(string message = "Currency cannot be empty.")
         : base(message) { }
 }

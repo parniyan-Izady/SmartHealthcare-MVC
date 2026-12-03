@@ -2,9 +2,11 @@ namespace SmartHealthcare.Domain.Exceptions;
 
 public class InvalidPhoneNumberException : DomainException
 {
-    public InvalidPhoneNumberException()
-        : base("Phone number is invalid. Length must be between 7 and 20 characters.") { }
+    public string? PhoneNumber { get; }
 
-    public InvalidPhoneNumberException(string phoneNumber)
-        : base($"Phone number '{phoneNumber}' is invalid.") { }
+    public InvalidPhoneNumberException(string? phoneNumber = null)
+        : base(string.IsNullOrWhiteSpace(phoneNumber) ? "Phone number is invalid. Length must be between 7 and 20 characters." : $"Phone number '{phoneNumber}' is invalid.")
+    {
+        PhoneNumber = phoneNumber;
+    }
 }
