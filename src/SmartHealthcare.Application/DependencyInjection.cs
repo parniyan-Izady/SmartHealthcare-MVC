@@ -2,6 +2,8 @@
 using MediatR;
 using Microsoft.Extensions.DependencyInjection;
 using SmartHealthcare.Application.Common.Behaviors;
+using SmartHealthcare.Application.Common.Events;
+using SmartHealthcare.Application.Common.Interfaces;
 
 namespace SmartHealthcare.Application;
 
@@ -21,6 +23,8 @@ public static class DependencyInjection
 
             cfg.AddBehavior(typeof(IPipelineBehavior<,>), typeof(TransactionBehavior<,>));
         });
+
+        services.AddScoped<IDomainEventDispatcher, MediatRDomainEventDispatcher>();
 
         return services;
     }
