@@ -131,10 +131,10 @@ public class AppointmentTests
             new DateTimeRange(DateTime.UtcNow.AddHours(1), DateTime.UtcNow.AddHours(2)),
             "Checkup");
 
-        appointment.MarkNeedsRescheduling("تغییر برنامه پزشک");
+        appointment.MarkNeedsRescheduling("Doctor schedule change");
 
         appointment.Status.Should().Be(AppointmentStatus.NeedsRescheduling);
-        appointment.CancellationReason.Should().Be("تغییر برنامه پزشک");
+        appointment.CancellationReason.Should().Be("Doctor schedule change");
     }
 
     [Fact]
@@ -146,7 +146,7 @@ public class AppointmentTests
             new DateTimeRange(DateTime.UtcNow.AddHours(1), DateTime.UtcNow.AddHours(2)),
             "Checkup");
 
-        appointment.MarkNeedsRescheduling("تغییر برنامه پزشک");
+        appointment.MarkNeedsRescheduling("Doctor schedule change");
 
         var newRange = new DateTimeRange(DateTime.UtcNow.AddDays(2), DateTime.UtcNow.AddDays(2).AddHours(1));
 
