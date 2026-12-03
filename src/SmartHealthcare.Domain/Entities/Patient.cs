@@ -65,15 +65,40 @@ public class Patient : BaseEntity, IAggregateRoot
             NationalCode.Value));
     }
 
-    public void UpdateProfile(string firstName, string lastName, Email email, PhoneNumber phoneNumber)
+    public void UpdateProfile(
+        string firstName,
+        string lastName,
+        Email email,
+        PhoneNumber phoneNumber,
+        NationalCode? nationalCode = null,
+        DateTime? dateOfBirth = null,
+        Gender? gender = null)
     {
         if (email is null) throw new InvalidEmailException();
         if (phoneNumber is null) throw new InvalidPhoneNumberException();
+
+        if (dateOfBirth.HasValue)
+        {
+            if (dateOfBirth.Value > DateTime.UtcNow)
+            {
+                throw new InvalidDateOfBirthException(dateOfBirth.Value);
+            }
+            DateOfBirth = dateOfBirth.Value;
+        }
+
+        if (gender.HasValue)
+        {
+            Gender = gender.Value;
+        }
 
         FirstName = firstName;
         LastName = lastName;
         Email = email;
         PhoneNumber = phoneNumber;
+        if (nationalCode is not null)
+        {
+            NationalCode = nationalCode;
+        }
         MarkUpdated();
 
         AddDomainEvent(new PatientContactInfoUpdatedEvent(

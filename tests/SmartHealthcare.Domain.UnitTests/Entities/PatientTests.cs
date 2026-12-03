@@ -81,11 +81,14 @@ public class PatientTests
             new DateTime(1995, 5, 20),
             Gender.Female);
 
-        patient.UpdateProfile("Sarah", "Smith", new Email("newemail@example.com"), new PhoneNumber("+9999999"));
+        patient.UpdateProfile("Sarah", "Smith", new Email("newemail@example.com"), new PhoneNumber("+9999999"), new NationalCode("9998887776"), new DateTime(1990, 1, 1), Gender.Male);
 
         patient.LastName.Should().Be("Smith");
         patient.Email.Value.Should().Be("newemail@example.com");
         patient.PhoneNumber.Value.Should().Be("+9999999");
+        patient.NationalCode.Value.Should().Be("9998887776");
+        patient.DateOfBirth.Should().Be(new DateTime(1990, 1, 1));
+        patient.Gender.Should().Be(Gender.Male);
         patient.UpdatedAtUtc.Should().NotBeNull();
     }
 
