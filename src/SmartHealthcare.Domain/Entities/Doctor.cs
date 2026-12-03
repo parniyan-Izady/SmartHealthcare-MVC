@@ -147,7 +147,11 @@ public class Doctor : BaseEntity, IAggregateRoot
             throw new InvalidDoctorScheduleDateRangeException(effectiveFrom, effectiveTo.Value);
         }
 
-        var existing = _schedules.FirstOrDefault(s => s.DayOfWeek == dayOfWeek && !s.IsDeleted && s.IsActive);
+        var existing = _schedules.FirstOrDefault(s =>
+            s.DayOfWeek == dayOfWeek &&
+            !s.IsDeleted &&
+            s.IsActive &&
+            (s.StartTime == slot.StartTime || s.OverlapsWith(dayOfWeek, slot.StartTime, slot.EndTime, effectiveFrom, effectiveTo)));
 
         var hasConflict = _schedules.Any(s =>
             s != existing &&
@@ -331,6 +335,44 @@ public class Doctor : BaseEntity, IAggregateRoot
             endTime <= s.EndTime);
     }
 
+    public IReadOnlyList<DoctorSchedule> GetActiveSchedulesForDate(DateTime dateUtc)
+    {
+        var targetDate = dateUtc.Date;
+        var dayOfWeek = targetDate.DayOfWeek;
+
+        return _schedules.Where(s =>
+            s.DayOfWeek == dayOfWeek &&
+            s.IsActive &&
+            !s.IsDeleted &&
+            targetDate >= s.EffectiveFromUtc.Date &&
+            (!s.EffectiveToUtc.HasValue || targetDate <= s.EffectiveToUtc.Value.Date))
+            .OrderBy(s => s.StartTime)
+            .ToList();
+    }
+
+    public DoctorSchedule? GetActiveScheduleForTime(DateTime dateTimeUtc)
+    {
+        var targetDate = dateTimeUtc.Date;
+        var dayOfWeek = targetDate.DayOfWeek;
+        var timeOfDay = dateTimeUtc.TimeOfDay;
+
+        return _schedules.FirstOrDefault(s =>
+            s.DayOfWeek == dayOfWeek &&
+            s.IsActive &&
+            !s.IsDeleted &&
+            targetDate >= s.EffectiveFromUtc.Date &&
+            (!s.EffectiveToUtc.HasValue || targetDate <= s.EffectiveToUtc.Value.Date) &&
+            s.StartTime <= timeOfDay &&
+            timeOfDay < s.EndTime);
+    }
+
+    public DateTime CalculateAppointmentEndTime(DateTime startUtc)
+    {
+        var schedule = GetActiveScheduleForTime(startUtc);
+        var slotDuration = schedule?.SlotDurationMinutes ?? 30;
+        return startUtc.AddMinutes(slotDuration);
+    }
+
     public void ValidateAvailability(DateTime startUtc, DateTime endUtc)
     {
         if (startUtc >= endUtc)
@@ -350,8 +392,8 @@ public class Doctor : BaseEntity, IAggregateRoot
             throw new DoctorOnTimeOffException(Id, targetDate);
         }
 
-        var daySchedule = GetActiveScheduleFor(targetDate);
-        if (daySchedule is null)
+        var activeSchedules = GetActiveSchedulesForDate(targetDate);
+        if (activeSchedules.Count == 0)
         {
             throw new DoctorNotAvailableOnDateException(Id, targetDate.DayOfWeek, targetDate);
         }
@@ -359,12 +401,13 @@ public class Doctor : BaseEntity, IAggregateRoot
         var schedule = GetActiveScheduleFor(startUtc, endUtc);
         if (schedule is null)
         {
+            var referenceSchedule = activeSchedules[0];
             throw new DoctorNotAvailableAtTimeException(
                 Id,
                 startUtc.TimeOfDay,
                 endUtc.TimeOfDay,
-                daySchedule.StartTime,
-                daySchedule.EndTime,
+                referenceSchedule.StartTime,
+                referenceSchedule.EndTime,
                 targetDate);
         }
 

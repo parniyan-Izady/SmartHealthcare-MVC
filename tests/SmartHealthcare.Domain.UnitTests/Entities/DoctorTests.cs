@@ -171,6 +171,19 @@ public class DoctorTests
     }
 
     [Fact]
+    public void SetSchedule_WhenNonOverlappingShiftOnSameDay_ShouldAddSecondSchedule()
+    {
+        var doctor = new Doctor(
+            Guid.NewGuid(), "Alice", "Smith", new Email("alice@example.com"), new PhoneNumber("+1234567890"),
+            new MedicalLicenseNumber("LIC-333"), "Cardiology", new Money(100m), new Address("Clinic"));
+
+        doctor.SetSchedule(DayOfWeek.Monday, new TimeSlot(new TimeSpan(8, 0, 0), new TimeSpan(12, 0, 0), 30));
+        doctor.SetSchedule(DayOfWeek.Monday, new TimeSlot(new TimeSpan(14, 0, 0), new TimeSpan(18, 0, 0), 20));
+
+        doctor.Schedules.Should().HaveCount(2);
+    }
+
+    [Fact]
     public void RemoveSchedule_WhenExists_ShouldMarkDeletedAndReturnTrue()
     {
         var doctor = new Doctor(
@@ -350,7 +363,7 @@ public class DoctorTests
             new MedicalLicenseNumber("LIC-333"), "Cardiology", new Money(100m), new Address("Clinic"));
 
         var slot1 = new TimeSlot(new TimeSpan(8, 0, 0), new TimeSpan(12, 0, 0), 30);
-        var slot2 = new TimeSlot(new TimeSpan(10, 0, 0), new TimeSpan(14, 0, 0), 30); // همپوشانی از ۱۰ تا ۱۲
+        var slot2 = new TimeSlot(new TimeSpan(10, 0, 0), new TimeSpan(14, 0, 0), 30); // Overlaps from 10 to 12
 
         var effectiveFrom = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
         var effectiveTo = new DateTime(2026, 6, 1, 0, 0, 0, DateTimeKind.Utc);
@@ -370,7 +383,7 @@ public class DoctorTests
             new MedicalLicenseNumber("LIC-333"), "Cardiology", new Money(100m), new Address("Clinic"));
 
         var morningSlot = new TimeSlot(new TimeSpan(8, 0, 0), new TimeSpan(12, 0, 0), 30);
-        var eveningSlot = new TimeSlot(new TimeSpan(14, 0, 0), new TimeSpan(18, 0, 0), 30); // بدون همپوشانی ساعتی
+        var eveningSlot = new TimeSlot(new TimeSpan(14, 0, 0), new TimeSpan(18, 0, 0), 30); // Non-overlapping hours
 
         var effectiveFrom = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
 
@@ -378,5 +391,27 @@ public class DoctorTests
         doctor.AddSchedule(DayOfWeek.Monday, eveningSlot, effectiveFrom);
 
         doctor.Schedules.Should().HaveCount(2);
+    }
+
+    [Fact]
+    public void ValidateAvailability_WhenStartDoesNotAlignWithSlotInterval_ShouldThrowAppointmentSlotMismatchException()
+    {
+        var doctor = new Doctor(
+            Guid.NewGuid(), "Alice", "Smith", new Email("alice@example.com"), new PhoneNumber("+1234567890"),
+            new MedicalLicenseNumber("LIC-333"), "Cardiology", new Money(100m), new Address("Clinic"));
+
+        // Schedule: Monday 09:00 - 13:00 with 30 min slots
+        var slot = new TimeSlot(new TimeSpan(9, 0, 0), new TimeSpan(13, 0, 0), 30);
+        doctor.SetSchedule(DayOfWeek.Monday, slot);
+
+        // Requested: 09:15 to 09:45 (duration is 30 mins, but offset is 15 mins which is not aligned with 30 min grid)
+        var mondayDate = new DateTime(2026, 10, 26, 0, 0, 0, DateTimeKind.Utc);
+        var startUtc = mondayDate.AddHours(9).AddMinutes(15);
+        var endUtc = startUtc.AddMinutes(30);
+
+        var act = () => doctor.ValidateAvailability(startUtc, endUtc);
+
+        act.Should().Throw<AppointmentSlotMismatchException>()
+            .WithMessage("*must align with doctor's slot intervals (30 minutes)*");
     }
 }
