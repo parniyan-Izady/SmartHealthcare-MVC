@@ -23,6 +23,11 @@ public class CreateDoctorCommandValidator : AbstractValidator<CreateDoctorComman
             .NotEmpty().WithMessage("Password is required.")
             .MinimumLength(8).WithMessage("Password must be at least 8 characters long.");
 
+        RuleFor(x => x.PhoneNumber)
+            .NotEmpty().WithMessage("Phone number is required.")
+            .MinimumLength(7).WithMessage("Phone number must be at least 7 characters.")
+            .MaximumLength(20).WithMessage("Phone number cannot exceed 20 characters.");
+
         RuleFor(x => x.MedicalLicenseNumber)
             .NotEmpty().WithMessage("Medical license number is required.")
             .MaximumLength(30).WithMessage("Medical license number cannot exceed 30 characters.");

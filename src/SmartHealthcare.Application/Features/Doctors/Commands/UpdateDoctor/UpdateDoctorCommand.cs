@@ -9,5 +9,6 @@ public record UpdateDoctorCommand(
     string LastName,
     string MedicalSpecialty,
     decimal ConsultationFee,
-    string OfficeAddress
+    string OfficeAddress,
+    string? PhoneNumber = null
 ) : ICommand<DoctorResponse?>;

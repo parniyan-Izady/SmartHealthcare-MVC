@@ -7,6 +7,7 @@ public record DoctorResponse(
     string LastName,
     string FullName,
     string Email,
+    string PhoneNumber,
     string MedicalLicenseNumber,
     string MedicalSpecialty,
     decimal ConsultationFee,

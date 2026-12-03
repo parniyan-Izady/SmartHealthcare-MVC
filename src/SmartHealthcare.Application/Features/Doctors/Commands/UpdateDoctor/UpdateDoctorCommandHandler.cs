@@ -35,7 +35,11 @@ public class UpdateDoctorCommandHandler : ICommandHandler<UpdateDoctorCommand, D
             return null;
         }
 
-        doctor.UpdateProfile(request.FirstName, request.LastName, doctor.Email, doctor.PhoneNumber);
+        var phone = !string.IsNullOrWhiteSpace(request.PhoneNumber)
+            ? new PhoneNumber(request.PhoneNumber)
+            : doctor.PhoneNumber;
+
+        doctor.UpdateProfile(request.FirstName, request.LastName, doctor.Email, phone);
         doctor.UpdateDetails(request.MedicalSpecialty, new Money(request.ConsultationFee), new Address(request.OfficeAddress));
 
         _doctorRepository.Update(doctor);

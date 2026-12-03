@@ -42,6 +42,7 @@ public class CreateDoctorCommandHandler : ICommandHandler<CreateDoctorCommand, D
             request.Email,
             request.Password,
             UserRole.Doctor,
+            request.PhoneNumber,
             cancellationToken);
 
         if (!succeeded)

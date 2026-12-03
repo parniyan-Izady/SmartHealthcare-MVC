@@ -15,11 +15,12 @@ public static class DoctorMappingExtensions
             doctor.FirstName,
             doctor.LastName,
             $"{doctor.FirstName} {doctor.LastName}",
-            doctor.Email,
-            doctor.MedicalLicenseNumber,
+            doctor.Email.Value,
+            doctor.PhoneNumber?.Value ?? string.Empty,
+            doctor.MedicalLicenseNumber.Value,
             doctor.MedicalSpecialty,
-            doctor.ConsultationFee,
-            doctor.OfficeAddress,
+            doctor.ConsultationFee.Amount,
+            doctor.OfficeAddress.Value,
             !doctor.IsDeleted
         );
     }

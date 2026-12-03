@@ -46,6 +46,17 @@ public class CreateDoctorCommandValidatorTests
         result.ShouldHaveValidationErrorFor(x => x.ConsultationFee);
     }
 
+    [Theory]
+    [InlineData("")]
+    [InlineData("123")]
+    [InlineData(null)]
+    public void Validate_WhenPhoneNumberIsInvalid_ShouldHaveValidationError(string? phone)
+    {
+        var command = new CreateDoctorCommand("John", "Doe", "doc@example.com", phone!, "P@ssword123", "MED-1", "Cardio", 100m, "Address");
+        var result = _validator.TestValidate(command);
+        result.ShouldHaveValidationErrorFor(x => x.PhoneNumber);
+    }
+
     [Fact]
     public void Validate_WhenCommandIsValid_ShouldNotHaveAnyErrors()
     {
