@@ -2,9 +2,6 @@ namespace SmartHealthcare.Domain.Exceptions;
 
 public class DoctorScheduleSlotRequiredException : DomainException
 {
-    public DoctorScheduleSlotRequiredException()
-        : base("Time slot is required for doctor schedule.") { }
-
-    public DoctorScheduleSlotRequiredException(string message)
+    public DoctorScheduleSlotRequiredException(string message = "Time slot is required for doctor schedule.")
         : base(message) { }
 }

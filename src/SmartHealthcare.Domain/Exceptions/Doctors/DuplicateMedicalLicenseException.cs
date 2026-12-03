@@ -2,9 +2,11 @@ namespace SmartHealthcare.Domain.Exceptions;
 
 public class DuplicateMedicalLicenseException : DomainException
 {
-    public DuplicateMedicalLicenseException()
-        : base("A doctor with this medical license number already exists.") { }
+    public string LicenseNumber { get; }
 
     public DuplicateMedicalLicenseException(string licenseNumber)
-        : base($"A doctor with medical license number '{licenseNumber}' already exists.") { }
+        : base($"A doctor with medical license number '{licenseNumber}' already exists.")
+    {
+        LicenseNumber = licenseNumber;
+    }
 }
