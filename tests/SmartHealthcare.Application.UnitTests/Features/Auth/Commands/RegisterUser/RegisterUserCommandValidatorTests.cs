@@ -46,9 +46,29 @@ public class RegisterUserCommandValidatorTests
     }
 
     [Fact]
-    public void Validate_WhenCommandIsValid_ShouldNotHaveAnyErrors()
+    public void Validate_WhenPatientFieldsAreMissing_ShouldHaveValidationErrors()
     {
         var command = new RegisterUserCommand("John", "Doe", "user@example.com", "Password123", UserRole.Patient);
+        var result = _validator.TestValidate(command);
+        result.ShouldHaveValidationErrorFor(x => x.PhoneNumber);
+        result.ShouldHaveValidationErrorFor(x => x.NationalCode);
+        result.ShouldHaveValidationErrorFor(x => x.DateOfBirth);
+        result.ShouldHaveValidationErrorFor(x => x.Gender);
+    }
+
+    [Fact]
+    public void Validate_WhenCommandIsValid_ShouldNotHaveAnyErrors()
+    {
+        var command = new RegisterUserCommand(
+            "John",
+            "Doe",
+            "user@example.com",
+            "Password123",
+            UserRole.Patient,
+            "+989121234567",
+            "1234567890",
+            new DateTime(1995, 1, 1, 0, 0, 0, DateTimeKind.Utc),
+            Gender.Male);
         var result = _validator.TestValidate(command);
         result.ShouldNotHaveAnyValidationErrors();
     }

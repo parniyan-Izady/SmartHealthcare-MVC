@@ -9,5 +9,9 @@ public record RegisterUserCommand(
     string LastName,
     string Email,
     string Password,
-    UserRole Role
+    UserRole Role,
+    string? PhoneNumber = null,
+    string? NationalCode = null,
+    DateTime? DateOfBirth = null,
+    Gender? Gender = null
 ) : ICommand<AuthResponse>;

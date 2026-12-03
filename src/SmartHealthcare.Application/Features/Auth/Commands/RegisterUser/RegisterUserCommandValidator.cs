@@ -26,5 +26,24 @@ public class RegisterUserCommandValidator : AbstractValidator<RegisterUserComman
         RuleFor(x => x.Role)
             .IsInEnum().WithMessage("A valid user role must be selected.")
             .NotEqual(Domain.Enums.UserRole.SuperAdmin).WithMessage("Cannot create a SuperAdmin account through registration.");
+
+        When(x => x.Role == Domain.Enums.UserRole.Patient, () =>
+        {
+            RuleFor(x => x.PhoneNumber)
+                .NotEmpty().WithMessage("Phone number is required.")
+                .MaximumLength(20).WithMessage("Phone number cannot exceed 20 characters.");
+
+            RuleFor(x => x.NationalCode)
+                .NotEmpty().WithMessage("National code is required.")
+                .Length(10).WithMessage("National code must be exactly 10 digits.");
+
+            RuleFor(x => x.DateOfBirth)
+                .NotNull().WithMessage("Date of birth is required.")
+                .LessThanOrEqualTo(_ => DateTime.UtcNow).WithMessage("Date of birth cannot be in the future.");
+
+            RuleFor(x => x.Gender)
+                .NotNull().WithMessage("Gender is required.")
+                .IsInEnum().WithMessage("A valid gender must be selected.");
+        });
     }
 }
