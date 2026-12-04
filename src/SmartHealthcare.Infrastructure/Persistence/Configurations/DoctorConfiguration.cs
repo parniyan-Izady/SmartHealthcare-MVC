@@ -35,15 +35,19 @@ public class DoctorConfiguration : IEntityTypeConfiguration<Doctor>
             .IsRequired()
             .HasMaxLength(20);
 
-        builder.Property(d => d.MedicalLicenseNumber)
-            .HasConversion(
-                license => license.Value,
-                value => new SmartHealthcare.Domain.ValueObjects.MedicalLicenseNumber(value))
-            .IsRequired()
-            .HasMaxLength(30);
+        builder.OwnsOne(d => d.MedicalLicenseNumber, ml =>
+        {
+            ml.Property(m => m.Value)
+                .HasColumnName("MedicalLicenseNumber")
+                .IsRequired()
+                .HasMaxLength(30);
 
-        builder.HasIndex(d => d.MedicalLicenseNumber)
-            .IsUnique();
+            ml.HasIndex(m => m.Value)
+                .HasDatabaseName("IX_Doctors_MedicalLicenseNumber")
+                .IsUnique()
+                .HasFilter("[IsDeleted] = 0");
+        });
+        builder.Navigation(d => d.MedicalLicenseNumber).IsRequired();
 
         builder.Property(d => d.MedicalSpecialty)
             .IsRequired()

@@ -20,20 +20,28 @@ public class PatientConfiguration : IEntityTypeConfiguration<Patient>
             .IsRequired()
             .HasMaxLength(150);
 
-        builder.Property(p => p.NationalCode)
-            .HasConversion(
-                code => code.Value,
-                value => new SmartHealthcare.Domain.ValueObjects.NationalCode(value))
-            .IsRequired()
-            .HasMaxLength(10);
-        builder.HasIndex(p => p.NationalCode).IsUnique();
+        builder.OwnsOne(p => p.NationalCode, nc =>
+        {
+            nc.Property(n => n.Value)
+                .HasColumnName("NationalCode")
+                .IsRequired()
+                .HasMaxLength(10);
 
-        builder.Property(p => p.PhoneNumber)
-            .HasConversion(
-                phone => phone.Value,
-                value => new SmartHealthcare.Domain.ValueObjects.PhoneNumber(value))
-            .IsRequired()
-            .HasMaxLength(20);
+            nc.HasIndex(n => n.Value)
+                .HasDatabaseName("IX_Patients_NationalCode")
+                .IsUnique()
+                .HasFilter("[IsDeleted] = 0");
+        });
+        builder.Navigation(p => p.NationalCode).IsRequired();
+
+        builder.OwnsOne(p => p.PhoneNumber, pn =>
+        {
+            pn.Property(p => p.Value)
+                .HasColumnName("PhoneNumber")
+                .IsRequired()
+                .HasMaxLength(20);
+        });
+        builder.Navigation(p => p.PhoneNumber).IsRequired();
 
         builder.Property(p => p.Gender).HasConversion<string>().HasMaxLength(10);
 

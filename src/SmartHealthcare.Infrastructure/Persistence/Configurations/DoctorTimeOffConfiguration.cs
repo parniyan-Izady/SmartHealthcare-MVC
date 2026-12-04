@@ -14,7 +14,9 @@ public class DoctorTimeOffConfiguration : IEntityTypeConfiguration<DoctorTimeOff
         builder.Property(t => t.DateUtc).IsRequired();
         builder.Property(t => t.Reason).HasMaxLength(200);
 
-        builder.HasIndex(t => new { t.DoctorId, t.DateUtc }).IsUnique();
+        builder.HasIndex(t => new { t.DoctorId, t.DateUtc })
+            .IsUnique()
+            .HasFilter("[IsDeleted] = 0");
 
         builder.HasOne(t => t.Doctor)
             .WithMany(d => d.TimeOffs)
