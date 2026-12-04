@@ -29,6 +29,13 @@ public class ApplicationDbSeeder
 
     public async Task SeedAsync()
     {
+        if (_context.Database.IsRelational())
+        {
+            _logger.LogInformation("Applying database migrations...");
+            await _context.Database.MigrateAsync();
+            _logger.LogInformation("Database migrations applied successfully.");
+        }
+
         await SeedRolesAsync();
         await SeedSuperAdminAsync();
         await SeedSampleDataAsync();
@@ -250,25 +257,53 @@ public class ApplicationDbSeeder
 
         var appointments = new List<Appointment>();
         var random = new Random(42);
+        var bookedSlots = new HashSet<(Guid DoctorId, DateTime StartUtc)>();
+        var todayUtc = DateTime.UtcNow.Date;
 
-        for (int i = 0; i < 40; i++)
+        var candidateDays = Enumerable.Range(-14, 29)
+            .Where(offset => offset != 0)
+            .Select(offset => todayUtc.AddDays(offset))
+            .ToList();
+
+        int attempts = 0;
+        while (appointments.Count < 40 && attempts < 500)
         {
+            attempts++;
             var doctor = doctors[random.Next(doctors.Count)];
             var patient = patients[random.Next(patients.Count)];
+            var targetDate = candidateDays[random.Next(candidateDays.Count)];
 
-            var daysOffset = (i % 2 == 0) ? -(i % 10 + 1) : (i % 10 + 1);
-            var startTimeUtc = DateTime.UtcNow.Date.AddDays(daysOffset).AddHours(9 + (i % 6));
-            var endTimeUtc = startTimeUtc.AddMinutes(30);
+            var daySchedules = doctor.GetActiveSchedulesForDate(targetDate);
+            if (daySchedules.Count == 0)
+            {
+                continue;
+            }
 
-            var reason = (i % 3 == 0) ? "Routine checkup and consultation"
-                       : (i % 3 == 1) ? "Follow-up test results examination"
+            var schedule = daySchedules[random.Next(daySchedules.Count)];
+            var totalSlots = (int)((schedule.EndTime - schedule.StartTime).TotalMinutes / schedule.SlotDurationMinutes);
+            if (totalSlots <= 0)
+            {
+                continue;
+            }
+
+            var slotIndex = random.Next(totalSlots);
+            var startTimeUtc = targetDate.Add(schedule.StartTime).AddMinutes(slotIndex * schedule.SlotDurationMinutes);
+            var endTimeUtc = startTimeUtc.AddMinutes(schedule.SlotDurationMinutes);
+
+            if (!bookedSlots.Add((doctor.Id, startTimeUtc)))
+            {
+                continue;
+            }
+
+            var reason = (appointments.Count % 3 == 0) ? "Routine checkup and consultation"
+                       : (appointments.Count % 3 == 1) ? "Follow-up test results examination"
                        : "Mild symptoms and prescription renewal";
 
             var appointment = new Appointment(patient.Id, doctor.Id, new DateTimeRange(startTimeUtc, endTimeUtc), reason);
 
-            if (daysOffset < 0)
+            if (targetDate < todayUtc)
             {
-                if (i % 4 == 0)
+                if (appointments.Count % 4 == 0)
                 {
                     appointment.Cancel("Patient requested cancellation due to personal emergency");
                 }
