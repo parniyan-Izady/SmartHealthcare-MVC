@@ -6,6 +6,7 @@ using SmartHealthcare.Application.Common.Interfaces;
 using SmartHealthcare.Application.Repositories;
 using SmartHealthcare.Domain.Entities;
 using SmartHealthcare.Infrastructure.Identity;
+using SmartHealthcare.Infrastructure.Persistence.Interceptors;
 using SmartHealthcare.Infrastructure.Persistence.UnitOfWork;
 using SmartHealthcare.Infrastructure.Persistence.DbContext;
 using SmartHealthcare.Infrastructure.Persistence.Repositories;
@@ -19,8 +20,13 @@ public static class DependencyInjection
         var connectionString = configuration.GetConnectionString("DefaultConnection") 
             ?? "Server=localhost;Database=SmartHealthcareDb;Trusted_Connection=True;TrustServerCertificate=True;";
 
-        services.AddDbContext<ApplicationDbContext>(options =>
-            options.UseSqlServer(connectionString));
+        services.AddScoped<AuditableEntitySaveChangesInterceptor>();
+
+        services.AddDbContext<ApplicationDbContext>((sp, options) =>
+        {
+            options.UseSqlServer(connectionString);
+            options.AddInterceptors(sp.GetRequiredService<AuditableEntitySaveChangesInterceptor>());
+        });
 
         services.AddIdentity<ApplicationUser, IdentityRole<Guid>>(options =>
         {
