@@ -48,12 +48,22 @@ public class GenericRepository<T> : IGenericRepository<T> where T : BaseEntity
     public void Update(T entity)
     {
         entity.MarkUpdated();
-        _dbContext.Set<T>().Update(entity);
+        var entry = _dbContext.Entry(entity);
+        if (entry.State == EntityState.Detached)
+        {
+            _dbContext.Set<T>().Attach(entity);
+            entry.State = EntityState.Modified;
+        }
     }
 
     public void Delete(T entity)
     {
         entity.MarkDeleted();
-        _dbContext.Set<T>().Update(entity);
+        var entry = _dbContext.Entry(entity);
+        if (entry.State == EntityState.Detached)
+        {
+            _dbContext.Set<T>().Attach(entity);
+            entry.State = EntityState.Modified;
+        }
     }
 }

@@ -12,9 +12,19 @@ public class PatientRepository : GenericRepository<Patient>, IPatientRepository
 
     public async Task<Patient?> GetByNationalCodeAsync(string nationalCode, CancellationToken cancellationToken = default)
     {
-        var targetCode = new SmartHealthcare.Domain.ValueObjects.NationalCode(nationalCode);
+        if (string.IsNullOrWhiteSpace(nationalCode))
+        {
+            return null;
+        }
+
+        var trimmedCode = nationalCode.Trim();
+        if (trimmedCode.Length != 10)
+        {
+            return null;
+        }
+
         return await _dbContext.Patients
-            .FirstOrDefaultAsync(p => p.NationalCode == targetCode && !p.IsDeleted, cancellationToken);
+            .FirstOrDefaultAsync(p => p.NationalCode.Value == trimmedCode && !p.IsDeleted, cancellationToken);
     }
 
     public async Task<Patient?> GetByUserIdAsync(Guid userId, CancellationToken cancellationToken = default)
@@ -66,8 +76,8 @@ public class PatientRepository : GenericRepository<Patient>, IPatientRepository
             .Select(p => new PatientReportDto(
                 p.Id,
                 p.FirstName + " " + p.LastName,
-                p.NationalCode,
-                p.PhoneNumber,
+                p.NationalCode.Value,
+                p.PhoneNumber.Value,
                 p.Appointments.Count(a => !a.IsDeleted),
                 p.Appointments.Where(a => !a.IsDeleted).Max(a => (DateTime?)a.AppointmentStartUtc)
             ))

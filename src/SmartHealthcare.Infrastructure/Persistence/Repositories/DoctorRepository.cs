@@ -11,8 +11,14 @@ public class DoctorRepository : GenericRepository<Doctor>, IDoctorRepository
 
     public async Task<Doctor?> GetByLicenseNumberAsync(string licenseNumber, CancellationToken cancellationToken = default)
     {
+        if (string.IsNullOrWhiteSpace(licenseNumber))
+        {
+            return null;
+        }
+
+        var trimmed = licenseNumber.Trim();
         return await _dbContext.Doctors
-            .FirstOrDefaultAsync(d => d.MedicalLicenseNumber == licenseNumber && !d.IsDeleted, cancellationToken);
+            .FirstOrDefaultAsync(d => d.MedicalLicenseNumber.Value == trimmed && !d.IsDeleted, cancellationToken);
     }
 
     public async Task<Doctor?> GetByUserIdAsync(Guid userId, CancellationToken cancellationToken = default)
@@ -43,13 +49,6 @@ public class DoctorRepository : GenericRepository<Doctor>, IDoctorRepository
             .FirstOrDefaultAsync(d => d.Id == id && !d.IsDeleted, cancellationToken);
     }
 
-    public async Task<IReadOnlyList<Doctor>> SearchBySpecialtyAsync(string specialty, CancellationToken cancellationToken = default)
-    {
-        return await _dbContext.Doctors
-            .Where(d => d.MedicalSpecialty.ToLower().Contains(specialty.ToLower()) && !d.IsDeleted)
-            .ToListAsync(cancellationToken);
-    }
-
     public async Task<(IReadOnlyList<Doctor> Items, int TotalCount)> GetPagedDoctorsAsync(
         string? specialty,
         string? searchTerm,
@@ -60,18 +59,46 @@ public class DoctorRepository : GenericRepository<Doctor>, IDoctorRepository
         string? sortOrder,
         CancellationToken cancellationToken = default)
     {
-        var query = _dbContext.Doctors
-            .Where(d => !d.IsDeleted);
+        var query = _dbContext.Doctors.AsQueryable();
+
+        if (isActive.HasValue)
+        {
+            query = isActive.Value
+                ? query.Where(d => !d.IsDeleted)
+                : query.Where(d => d.IsDeleted);
+        }
+        else
+        {
+            query = query.Where(d => !d.IsDeleted);
+        }
 
         if (!string.IsNullOrWhiteSpace(specialty))
         {
-            query = query.Where(d => d.MedicalSpecialty.ToLower().Contains(specialty.ToLower()));
+            var spec = specialty.Trim().ToLower();
+            query = query.Where(d => d.MedicalSpecialty.ToLower().Contains(spec));
+        }
+
+        if (!string.IsNullOrWhiteSpace(searchTerm))
+        {
+            var term = searchTerm.Trim().ToLower();
+            query = query.Where(d =>
+                d.FirstName.ToLower().Contains(term) ||
+                d.LastName.ToLower().Contains(term) ||
+                (d.FirstName + " " + d.LastName).ToLower().Contains(term) ||
+                d.MedicalSpecialty.ToLower().Contains(term) ||
+                d.MedicalLicenseNumber.Value.ToLower().Contains(term));
         }
 
         bool isDescending = string.Equals(sortOrder, "desc", StringComparison.OrdinalIgnoreCase);
 
         query = (sortBy?.ToLower()) switch
         {
+            "lastname" => isDescending
+                ? query.OrderByDescending(d => d.LastName).ThenByDescending(d => d.FirstName)
+                : query.OrderBy(d => d.LastName).ThenBy(d => d.FirstName),
+            "firstname" => isDescending
+                ? query.OrderByDescending(d => d.FirstName).ThenByDescending(d => d.LastName)
+                : query.OrderBy(d => d.FirstName).ThenBy(d => d.LastName),
             "specialty" => isDescending ? query.OrderByDescending(d => d.MedicalSpecialty) : query.OrderBy(d => d.MedicalSpecialty),
             "consultationfee" => isDescending ? query.OrderByDescending(d => d.ConsultationFee) : query.OrderBy(d => d.ConsultationFee),
             _ => isDescending ? query.OrderByDescending(d => d.CreatedAtUtc) : query.OrderBy(d => d.CreatedAtUtc),

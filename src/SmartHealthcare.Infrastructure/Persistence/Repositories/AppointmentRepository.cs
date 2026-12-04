@@ -68,12 +68,14 @@ public class AppointmentRepository : GenericRepository<Appointment>, IAppointmen
 
         if (fromDateUtc.HasValue)
         {
-            query = query.Where(a => a.AppointmentStartUtc >= fromDateUtc.Value);
+            var startInclusive = fromDateUtc.Value.Date;
+            query = query.Where(a => a.AppointmentStartUtc >= startInclusive);
         }
 
         if (toDateUtc.HasValue)
         {
-            query = query.Where(a => a.AppointmentEndUtc <= toDateUtc.Value);
+            var endExclusive = toDateUtc.Value.Date.AddDays(1);
+            query = query.Where(a => a.AppointmentStartUtc < endExclusive);
         }
 
         bool isDescending = string.Equals(sortOrder, "desc", StringComparison.OrdinalIgnoreCase);
