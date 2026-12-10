@@ -1,0 +1,11 @@
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useNavigate } from '@tanstack/react-router';
+import { useState, type FormEvent } from 'react';
+import { Field } from '../../../shared/components/Field';
+import { createPatient } from '../infrastructure/createPatient';
+export function PatientCreatePage() {
+  const [error, setError] = useState(''); const client = useQueryClient(); const navigate = useNavigate();
+  const save = useMutation({ mutationFn: createPatient, onSuccess: () => client.invalidateQueries({ queryKey: ['patients'] }) });
+  async function submit(event: FormEvent<HTMLFormElement>) { event.preventDefault(); const values = Object.fromEntries(new FormData(event.currentTarget).entries()) as Record<string, string>; if (values.password !== values.confirmPassword) { setError('Passwords do not match.'); return; } setError(''); try { await save.mutateAsync(values); await navigate({ to: '/patients' }); } catch { return; } }
+  return <div className="form-card"><h1>Register patient</h1><form onSubmit={submit}><Field label="First name" name="firstName" required /><Field label="Last name" name="lastName" required /><Field label="Email" name="email" type="email" required /><Field label="Password" name="password" type="password" minLength={8} required /><Field label="Confirm password" name="confirmPassword" type="password" minLength={8} required /><Field label="National code" name="nationalCode" pattern="[0-9]{10}" required /><Field label="Birth date" name="dateOfBirth" type="date" required /><label>Gender<select name="gender" required><option value="">Select gender</option><option value="1">Male</option><option value="2">Female</option><option value="3">Other</option></select></label><Field label="Phone number" name="phoneNumber" /><Field label="Insurance number" name="medicalInsuranceNumber" /><label>Blood group<select name="bloodGroup"><option value="">Unknown / Not Provided</option>{['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'].map(group => <option key={group}>{group}</option>)}</select></label>{(error || save.error) && <p className="error" role="alert">{error || save.error?.message}</p>}<button className="button button-primary" disabled={save.isPending}>Register patient</button></form></div>;
+}

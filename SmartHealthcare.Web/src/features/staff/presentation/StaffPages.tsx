@@ -1,0 +1,19 @@
+import { useState, type FormEvent } from 'react';
+import { useNavigate, useParams } from '@tanstack/react-router';
+import { useSession } from '../../auth/application/useAuth';
+import { Field } from '../../../shared/components/Field';
+import { QueryState } from '../../../shared/components/QueryState';
+import type { Staff, StaffCreate, StaffUpdate } from '../domain/staff';
+import { useStaffMember, useSaveStaff, useResetStaffPassword } from '../application/useStaff';
+function StaffForm({ member }: { member?: Staff }) {
+  const [error, setError] = useState(''); const session = useSession(); const write = useSaveStaff(); const navigate = useNavigate();
+  async function submit(event: FormEvent<HTMLFormElement>) { event.preventDefault(); setError(''); const values = Object.fromEntries(new FormData(event.currentTarget).entries()); if (!member && values.password !== values.confirmPassword) { setError('Passwords do not match.'); return; } const common: StaffUpdate = { email: String(values.email), phoneNumber: String(values.phoneNumber), role: String(values.role) }; const input: StaffCreate = { ...common, password: String(values.password) }; try { await write.mutateAsync(member ? { kind: 'update', id: member.id, input: common } : { kind: 'create', input }); await navigate({ to: '/staff' }); } catch { return; } }
+  return <div className="form-card"><h1>{member ? 'Edit staff member' : 'Add staff member'}</h1><form onSubmit={submit}><Field label="Email" name="email" type="email" defaultValue={member?.email} required /><Field label="Phone number" name="phoneNumber" type="tel" defaultValue={member?.phoneNumber ?? ''} required />{!member && <><Field label="Temporary password" name="password" type="password" minLength={6} required /><Field label="Confirm password" name="confirmPassword" type="password" minLength={6} required /></>}<label>Role<select name="role" defaultValue={member?.role ?? 'Receptionist'} disabled={!!member && session.data?.role !== 'SuperAdmin'} required><option value="Receptionist">Receptionist</option>{session.data?.role === 'SuperAdmin' && <option value="Admin">Admin</option>}{member?.role === 'Admin' && session.data?.role !== 'SuperAdmin' && <option value="Admin">Admin</option>}</select></label>{member && session.data?.role !== 'SuperAdmin' && <input type="hidden" name="role" value={member.role} />}{(error || write.error) && <div className="error" role="alert">{error || write.error?.message}</div>}<button className="button button-primary" disabled={write.isPending}>Save</button></form></div>;
+}
+export function StaffCreatePage() { return <StaffForm />; }
+export function StaffEditPage() { const { id = '' } = useParams({ strict: false }); const query = useStaffMember(id); return <QueryState loading={query.isLoading} error={query.error}>{query.data && <StaffForm member={query.data} />}</QueryState>; }
+export function StaffPasswordPage() {
+  const { id = '' } = useParams({ strict: false }); const [error, setError] = useState(''); const write = useResetStaffPassword(id); const navigate = useNavigate();
+  async function submit(event: FormEvent<HTMLFormElement>) { event.preventDefault(); setError(''); const form = new FormData(event.currentTarget); if (form.get('newPassword') !== form.get('confirmPassword')) { setError('Passwords do not match.'); return; } try { await write.mutateAsync(String(form.get('newPassword'))); await navigate({ to: '/staff' }); } catch { return; } }
+  return <div className="form-card"><h1>Reset staff password</h1><form onSubmit={submit}><Field label="New password" name="newPassword" type="password" minLength={6} required /><Field label="Confirm password" name="confirmPassword" type="password" minLength={6} required />{(error || write.error) && <div className="error" role="alert">{error || write.error?.message}</div>}<button className="button button-primary" disabled={write.isPending}>Reset password</button></form></div>;
+}

@@ -31,4 +31,19 @@ public class RegisterViewModel
     [Display(Name = "Confirm Password")]
     [Compare(nameof(Password), ErrorMessage = "Passwords do not match.")]
     public string ConfirmPassword { get; set; } = string.Empty;
+
+    [Required, StringLength(20, MinimumLength = 7)]
+    [Display(Name = "Phone Number")]
+    public string PhoneNumber { get; set; } = string.Empty;
+
+    [Required, RegularExpression(@"\d{10}")]
+    [Display(Name = "National Code")]
+    public string NationalCode { get; set; } = string.Empty;
+
+    [Required, DataType(DataType.Date)]
+    [Display(Name = "Date of Birth")]
+    public DateTime? DateOfBirth { get; set; }
+
+    [Required]
+    public Gender? Gender { get; set; }
 }

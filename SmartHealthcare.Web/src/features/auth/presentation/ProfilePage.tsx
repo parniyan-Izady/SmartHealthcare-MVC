@@ -1,0 +1,11 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import type { FormEvent } from 'react';
+import { Field } from '../../../shared/components/Field';
+import { QueryState } from '../../../shared/components/QueryState';
+import { profileRepository } from '../infrastructure/profileRepository';
+export function ProfilePage() {
+  const client = useQueryClient(); const query = useQuery({ queryKey: ['profile'], queryFn: profileRepository.get });
+  const save = useMutation({ mutationFn: profileRepository.save, onSuccess: session => { client.setQueryData(['session'], session); void client.invalidateQueries({ queryKey: ['profile'] }); } });
+  function submit(event: FormEvent<HTMLFormElement>) { event.preventDefault(); if (!query.data) return; const form = new FormData(event.currentTarget); save.mutate({ ...query.data, firstName: String(form.get('firstName')), lastName: String(form.get('lastName')), phoneNumber: String(form.get('phoneNumber')), ...(query.data.role === 'Doctor' ? { medicalSpecialty: String(form.get('medicalSpecialty')), consultationFee: Number(form.get('consultationFee')), officeAddress: String(form.get('officeAddress')) } : {}) }); }
+  return <QueryState loading={query.isLoading} error={query.error}>{query.data && <div className="form-card"><h1>My profile</h1><p>{query.data.email} · {query.data.role}</p><form onSubmit={submit}><Field label="First name" name="firstName" defaultValue={query.data.firstName} maxLength={50} required /><Field label="Last name" name="lastName" defaultValue={query.data.lastName} maxLength={50} required /><Field label="Phone number" name="phoneNumber" defaultValue={query.data.phoneNumber} minLength={7} maxLength={20} required />{query.data.role === 'Doctor' && <><Field label="Specialty" name="medicalSpecialty" defaultValue={query.data.medicalSpecialty} required /><Field label="Consultation fee" name="consultationFee" type="number" min="0" step="0.01" defaultValue={query.data.consultationFee} required /><Field label="Office address" name="officeAddress" defaultValue={query.data.officeAddress} required /></>}{save.error && <p className="error" role="alert">{save.error.message}</p>}{save.isSuccess && <p role="status">Profile saved.</p>}<button className="button button-primary" disabled={save.isPending}>Save profile</button></form></div>}</QueryState>;
+}

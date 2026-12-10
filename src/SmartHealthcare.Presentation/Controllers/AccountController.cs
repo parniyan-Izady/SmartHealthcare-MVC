@@ -145,7 +145,11 @@ public class AccountController : Controller
                 model.LastName,
                 model.Email,
                 model.Password,
-                UserRole.Patient
+                UserRole.Patient,
+                model.PhoneNumber,
+                model.NationalCode,
+                model.DateOfBirth,
+                model.Gender
             );
 
             var authResponse = await _sender.Send(command, ct);

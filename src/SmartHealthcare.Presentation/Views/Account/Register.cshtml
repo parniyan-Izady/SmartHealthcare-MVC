@@ -49,6 +49,11 @@
             </div>
         </div>
 
+        <div><label asp-for="PhoneNumber" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5"></label><input asp-for="PhoneNumber" type="tel" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm" /><span asp-validation-for="PhoneNumber" class="text-xs text-red-600 mt-1 block"></span></div>
+        <div><label asp-for="NationalCode" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5"></label><input asp-for="NationalCode" maxlength="10" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm" /><span asp-validation-for="NationalCode" class="text-xs text-red-600 mt-1 block"></span></div>
+        <div><label asp-for="DateOfBirth" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5"></label><input asp-for="DateOfBirth" type="date" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm" /><span asp-validation-for="DateOfBirth" class="text-xs text-red-600 mt-1 block"></span></div>
+        <div><label asp-for="Gender" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5"></label><select asp-for="Gender" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm"><option value="">Select gender</option><option value="1">Male</option><option value="2">Female</option><option value="3">Other</option></select><span asp-validation-for="Gender" class="text-xs text-red-600 mt-1 block"></span></div>
+
         <button type="submit" 
                 class="w-full py-2.5 px-4 bg-teal-600 hover:bg-teal-700 text-white font-medium text-sm rounded-xl shadow-sm transition mt-2">
             Create Account

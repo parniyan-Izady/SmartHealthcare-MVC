@@ -33,17 +33,8 @@ public class RegisterUserCommandHandler : ICommandHandler<RegisterUserCommand, A
         var existingUser = await _identityService.GetUserByEmailAsync(request.Email, cancellationToken);
         if (existingUser != null)
         {
-            _logger.LogWarning(
-                "Registration attempt for already registered email: {Email}. Masking response to prevent account enumeration.",
-                request.Email);
-
-            // ارسال پاسخ خنثی و شبیه‌سازی‌شده تا نفوذگر متوجه وجود حساب نشود
-            return new AuthResponse(
-                existingUser.Id,
-                $"{request.FirstName} {request.LastName}",
-                request.Email,
-                existingUser.Role.ToString()
-            );
+            _logger.LogWarning("Registration attempt for an already registered email: {Email}.", request.Email);
+            throw new DuplicateEmailException(request.Email);
         }
 
         if (request.Role == UserRole.Patient && !string.IsNullOrWhiteSpace(request.NationalCode))

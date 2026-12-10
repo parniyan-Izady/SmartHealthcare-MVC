@@ -361,18 +361,18 @@ public class DoctorController : Controller
     [HttpPost]
     [Authorize(Roles = "SuperAdmin,Admin,Doctor")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> DeleteSchedule(Guid doctorId, DayOfWeek dayOfWeek, CancellationToken ct)
+    public async Task<IActionResult> DeleteSchedule(Guid doctorId, Guid scheduleId, CancellationToken ct)
     {
         try
         {
-            bool removed = await _sender.Send(new DeleteDoctorScheduleCommand(doctorId, dayOfWeek), ct);
+            bool removed = await _sender.Send(new DeleteDoctorScheduleCommand(doctorId, scheduleId), ct);
             if (!removed)
             {
-                TempData["ErrorMessage"] = $"No active schedule found for {dayOfWeek} to remove.";
+                TempData["ErrorMessage"] = "No active schedule found to remove.";
             }
             else
             {
-                TempData["SuccessMessage"] = $"Schedule for {dayOfWeek} removed successfully.";
+                TempData["SuccessMessage"] = "Schedule removed successfully.";
             }
         }
         catch (ValidationException ex)

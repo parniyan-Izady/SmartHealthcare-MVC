@@ -1,0 +1,28 @@
+.home-hero{padding:48px;min-height:310px}
+.home-hero>div{max-width:640px}
+.home-hero h1{font-size:44px;line-height:1.12;margin:16px 0}
+.home-hero h1 span{color:var(--theme-hero-highlight)}
+.home-hero p{font-size:16px;line-height:1.6}
+.home-actions{display:flex;flex-wrap:wrap;gap:16px;margin-top:28px}
+.home-sign-in{background:#ffffff1a;border:1px solid #ffffff33;color:#fff}
+.home-stats{display:grid;grid-template-columns:repeat(2,1fr);gap:24px;margin-top:48px}
+.home-stat{display:grid;gap:6px;padding:24px;background:var(--theme-surface);border:1px solid var(--theme-border);border-radius:16px}
+.home-stat strong{font-size:30px;color:var(--theme-heading)}
+.home-stat span{font-size:14px;color:var(--theme-muted)}
+.home-specialists{margin-top:48px;padding:32px;background:var(--theme-surface);border:1px solid var(--theme-border);border-radius:24px}
+.home-specialists-heading{display:flex;justify-content:space-between;align-items:center;gap:20px}
+.home-specialists-heading h2{margin:0;font-size:24px;color:var(--theme-heading)}
+.home-specialists-heading p{margin:6px 0 0;color:var(--theme-muted);font-size:14px}
+.home-specialists-heading>a{color:var(--theme-accent);font-weight:600;font-size:14px}
+.home-doctors{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;margin-top:24px}
+.home-doctor{padding:20px;border:1px solid var(--theme-border);border-radius:16px;background:var(--theme-bg)}
+.home-doctor-heading{display:flex;gap:16px;align-items:flex-start}
+.home-avatar{display:grid;place-items:center;width:48px;height:48px;flex:none;border-radius:12px;background:var(--theme-accent);color:#fff;font-weight:700}
+.home-doctor h3{margin:0;font-size:16px;color:var(--theme-heading)}
+.home-doctor-heading div span{display:inline-block;margin-top:5px;color:var(--theme-accent-strong);font-size:12px;font-weight:600}
+.home-doctor-footer{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:16px;padding-top:16px;border-top:1px solid var(--theme-border);font-size:12px;color:var(--theme-muted)}
+.home-doctor-footer a{padding:8px 12px;border:1px solid var(--theme-border);border-radius:8px;background:var(--theme-surface);color:var(--theme-text);font-weight:600}
+.hero.home-hero h1{font-size:44px;line-height:1.12;margin:16px 0}
+.hero.home-hero p{font-size:16px;line-height:1.6}
+@media(max-width:800px){.home-doctors{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:600px){.home-hero{padding:26px;min-height:0}.home-hero h1,.hero.home-hero h1{font-size:30px}.home-stats,.home-doctors{grid-template-columns:1fr}.home-stats,.home-specialists{margin-top:24px}.home-specialists{padding:24px}.home-specialists-heading{align-items:flex-start;flex-direction:column}}

@@ -169,7 +169,6 @@ public class AppointmentController : Controller
                 model.PatientId,
                 model.DoctorId,
                 model.StartTimeUtc,
-                model.EndTimeUtc,
                 model.ReasonForVisit
             );
 
@@ -213,7 +212,7 @@ public class AppointmentController : Controller
     {
         try
         {
-            var result = await _sender.Send(new GetAvailableSlotsQuery(doctorId, date), ct);
+            var result = await _sender.Send(new GetAvailableSlotsQuery(doctorId, DateOnly.FromDateTime(date)), ct);
             return Json(new
             {
                 hasSchedule = result.HasSchedule,
