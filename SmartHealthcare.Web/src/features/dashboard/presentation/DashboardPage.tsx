@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router';
 import { QueryState } from '../../../shared/components/QueryState';
 import type { Doctor } from '../../doctors/domain/doctor';
+import { formatDoctorName, formatFee } from '../../../shared/format/display';
 import { useDashboard } from '../application/useDashboard';
 import './dashboard.css';
 export function DashboardPage() {
@@ -27,7 +28,7 @@ export function DashboardPage() {
 
 function HomeDoctorCard({ doctor }: { doctor: Doctor }) {
   return <article className="home-doctor">
-    <div className="home-doctor-heading"><span className="home-avatar">{doctor.fullName.charAt(0)}</span><div><h3>{doctor.fullName}</h3><span>{doctor.medicalSpecialty}</span></div></div>
-    <div className="home-doctor-footer"><span>Fee: <strong>${doctor.consultationFee}</strong></span><Link to="/doctors/$id" params={{ id: doctor.id }}>View Profile</Link></div>
+    <div className="home-doctor-heading"><span className="home-avatar">{doctor.fullName.charAt(0)}</span><div><h3>{formatDoctorName(doctor.fullName)}</h3><span>{doctor.medicalSpecialty}</span></div></div>
+    <div className="home-doctor-footer"><span>Fee: <strong>{formatFee(doctor.consultationFee)}</strong></span><Link to="/doctors/$id" params={{ id: doctor.id }}>View Profile</Link></div>
   </article>;
 }

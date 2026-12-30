@@ -156,7 +156,6 @@ namespace SmartHealthcare.Infrastructure.Migrations
             modelBuilder.Entity("SmartHealthcare.Domain.Entities.Appointment", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime>("AppointmentEndUtc")
@@ -209,7 +208,10 @@ namespace SmartHealthcare.Infrastructure.Migrations
 
                     b.HasIndex("Status");
 
-                    b.HasIndex("DoctorId", "AppointmentStartUtc");
+                    b.HasIndex("DoctorId", "AppointmentStartUtc")
+                        .IsUnique()
+                        .HasDatabaseName("UX_Appointments_DoctorId_StartUtc_Active")
+                        .HasFilter("[Status] <> N'Cancelled' AND [IsDeleted] = 0");
 
                     b.HasIndex("PatientId", "AppointmentStartUtc");
 
@@ -219,7 +221,6 @@ namespace SmartHealthcare.Infrastructure.Migrations
             modelBuilder.Entity("SmartHealthcare.Domain.Entities.Doctor", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<decimal>("ConsultationFee")
@@ -259,11 +260,6 @@ namespace SmartHealthcare.Infrastructure.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
 
-                    b.Property<string>("MedicalLicenseNumber")
-                        .IsRequired()
-                        .HasMaxLength(30)
-                        .HasColumnType("nvarchar(30)");
-
                     b.Property<string>("MedicalSpecialty")
                         .IsRequired()
                         .HasMaxLength(50)
@@ -290,10 +286,6 @@ namespace SmartHealthcare.Infrastructure.Migrations
                     b.HasIndex("IdentityUserId")
                         .IsUnique();
 
-                    b.HasIndex("MedicalLicenseNumber")
-                        .IsUnique()
-                        .HasFilter("[IsDeleted] = 0");
-
                     b.HasIndex("MedicalSpecialty");
 
                     b.ToTable("Doctors", (string)null);
@@ -302,7 +294,6 @@ namespace SmartHealthcare.Infrastructure.Migrations
             modelBuilder.Entity("SmartHealthcare.Domain.Entities.DoctorSchedule", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime>("CreatedAtUtc")
@@ -360,7 +351,6 @@ namespace SmartHealthcare.Infrastructure.Migrations
             modelBuilder.Entity("SmartHealthcare.Domain.Entities.DoctorTimeOff", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime>("CreatedAtUtc")
@@ -406,7 +396,6 @@ namespace SmartHealthcare.Infrastructure.Migrations
             modelBuilder.Entity("SmartHealthcare.Domain.Entities.Patient", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("BloodGroup")
@@ -548,6 +537,43 @@ namespace SmartHealthcare.Infrastructure.Migrations
                     b.ToTable("AspNetUsers", (string)null);
                 });
 
+            modelBuilder.Entity("SmartHealthcare.Infrastructure.Identity.RefreshToken", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("ExpiresAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ReplacedByTokenHash")
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<DateTime?>("RevokedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("TokenHash")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TokenHash")
+                        .IsUnique();
+
+                    b.HasIndex("UserId", "ExpiresAtUtc");
+
+                    b.ToTable("RefreshTokens", (string)null);
+                });
+
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<System.Guid>", b =>
                 {
                     b.HasOne("Microsoft.AspNetCore.Identity.IdentityRole<System.Guid>", null)
@@ -624,6 +650,33 @@ namespace SmartHealthcare.Infrastructure.Migrations
                         .WithOne()
                         .HasForeignKey("SmartHealthcare.Domain.Entities.Doctor", "IdentityUserId")
                         .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.OwnsOne("SmartHealthcare.Domain.ValueObjects.MedicalLicenseNumber", "MedicalLicenseNumber", b1 =>
+                        {
+                            b1.Property<Guid>("DoctorId")
+                                .HasColumnType("uniqueidentifier");
+
+                            b1.Property<string>("Value")
+                                .IsRequired()
+                                .HasMaxLength(30)
+                                .HasColumnType("nvarchar(30)")
+                                .HasColumnName("MedicalLicenseNumber");
+
+                            b1.HasKey("DoctorId");
+
+                            b1.HasIndex("Value")
+                                .IsUnique()
+                                .HasDatabaseName("IX_Doctors_MedicalLicenseNumber")
+                                .HasFilter("[IsDeleted] = 0");
+
+                            b1.ToTable("Doctors");
+
+                            b1.WithOwner()
+                                .HasForeignKey("DoctorId");
+                        });
+
+                    b.Navigation("MedicalLicenseNumber")
                         .IsRequired();
                 });
 
@@ -705,6 +758,17 @@ namespace SmartHealthcare.Infrastructure.Migrations
 
                     b.Navigation("PhoneNumber")
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("SmartHealthcare.Infrastructure.Identity.RefreshToken", b =>
+                {
+                    b.HasOne("SmartHealthcare.Infrastructure.Identity.ApplicationUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("SmartHealthcare.Domain.Entities.Doctor", b =>

@@ -11,4 +11,5 @@ public interface IPatientRepository : IGenericRepository<Patient>
     Task<Patient?> GetWithAppointmentsAsync(Guid patientId, CancellationToken cancellationToken = default);
     Task<Patient?> GetWithDetailsAsync(Guid id, CancellationToken cancellationToken = default);
     Task<IReadOnlyList<PatientReportDto>> GetPatientReportsAsync(string? searchTerm = null, Guid? doctorId = null, CancellationToken cancellationToken = default);
+    Task<(IReadOnlyList<PatientReportDto> Items, int TotalCount)> GetPagedPatientReportsAsync(string? searchTerm, Guid? doctorId, int page, int pageSize, CancellationToken cancellationToken = default);
 }

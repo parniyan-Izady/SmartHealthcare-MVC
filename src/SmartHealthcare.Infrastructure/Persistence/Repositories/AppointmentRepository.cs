@@ -47,8 +47,7 @@ public class AppointmentRepository : GenericRepository<Appointment>, IAppointmen
         CancellationToken cancellationToken = default)
     {
         var query = _dbContext.Appointments
-            .Include(a => a.Patient)
-            .Include(a => a.Doctor)
+            .AsNoTracking()
             .Where(a => !a.IsDeleted);
 
         if (doctorId.HasValue)
@@ -88,6 +87,8 @@ public class AppointmentRepository : GenericRepository<Appointment>, IAppointmen
 
         var totalCount = await query.CountAsync(cancellationToken);
         var items = await query
+            .Include(a => a.Patient)
+            .Include(a => a.Doctor)
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
             .ToListAsync(cancellationToken);

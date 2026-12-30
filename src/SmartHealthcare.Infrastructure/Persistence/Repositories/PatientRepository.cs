@@ -83,4 +83,48 @@ public class PatientRepository : GenericRepository<Patient>, IPatientRepository
             ))
             .ToListAsync(cancellationToken);
     }
+
+    public async Task<(IReadOnlyList<PatientReportDto> Items, int TotalCount)> GetPagedPatientReportsAsync(
+        string? searchTerm,
+        Guid? doctorId,
+        int page,
+        int pageSize,
+        CancellationToken cancellationToken = default)
+    {
+        var query = _dbContext.Patients
+            .AsNoTracking()
+            .Where(p => !p.IsDeleted);
+
+        if (doctorId.HasValue)
+        {
+            query = query.Where(p => p.Appointments.Any(a => a.DoctorId == doctorId.Value && !a.IsDeleted));
+        }
+
+        if (!string.IsNullOrWhiteSpace(searchTerm))
+        {
+            var term = searchTerm.Trim();
+            query = query.Where(p =>
+                p.FirstName.Contains(term) ||
+                p.LastName.Contains(term) ||
+                p.NationalCode.Value.Contains(term) ||
+                p.PhoneNumber.Value.Contains(term));
+        }
+
+        var totalCount = await query.CountAsync(cancellationToken);
+        var items = await query
+            .OrderByDescending(p => p.Appointments.Count(a => !a.IsDeleted))
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
+            .Select(p => new PatientReportDto(
+                p.Id,
+                p.FirstName + " " + p.LastName,
+                p.NationalCode.Value,
+                p.PhoneNumber.Value,
+                p.Appointments.Count(a => !a.IsDeleted),
+                p.Appointments.Where(a => !a.IsDeleted).Max(a => (DateTime?)a.AppointmentStartUtc)
+            ))
+            .ToListAsync(cancellationToken);
+
+        return (items, totalCount);
+    }
 }

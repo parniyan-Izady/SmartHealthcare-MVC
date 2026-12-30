@@ -59,7 +59,7 @@ public class DoctorRepository : GenericRepository<Doctor>, IDoctorRepository
         string? sortOrder,
         CancellationToken cancellationToken = default)
     {
-        var query = _dbContext.Doctors.AsQueryable();
+        var query = _dbContext.Doctors.AsNoTracking();
 
         if (isActive.HasValue)
         {
@@ -74,19 +74,19 @@ public class DoctorRepository : GenericRepository<Doctor>, IDoctorRepository
 
         if (!string.IsNullOrWhiteSpace(specialty))
         {
-            var spec = specialty.Trim().ToLower();
-            query = query.Where(d => d.MedicalSpecialty.ToLower().Contains(spec));
+            var spec = specialty.Trim();
+            query = query.Where(d => d.MedicalSpecialty.Contains(spec));
         }
 
         if (!string.IsNullOrWhiteSpace(searchTerm))
         {
-            var term = searchTerm.Trim().ToLower();
+            var term = searchTerm.Trim();
             query = query.Where(d =>
-                d.FirstName.ToLower().Contains(term) ||
-                d.LastName.ToLower().Contains(term) ||
-                (d.FirstName + " " + d.LastName).ToLower().Contains(term) ||
-                d.MedicalSpecialty.ToLower().Contains(term) ||
-                d.MedicalLicenseNumber.Value.ToLower().Contains(term));
+                d.FirstName.Contains(term) ||
+                d.LastName.Contains(term) ||
+                (d.FirstName + " " + d.LastName).Contains(term) ||
+                d.MedicalSpecialty.Contains(term) ||
+                d.MedicalLicenseNumber.Value.Contains(term));
         }
 
         bool isDescending = string.Equals(sortOrder, "desc", StringComparison.OrdinalIgnoreCase);

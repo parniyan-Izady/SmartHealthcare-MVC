@@ -1,17 +1,77 @@
-import { type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from '@tanstack/react-router';
 import { useSession } from '../../auth/application/useAuth';
+import { ConfirmDialog } from '../../../shared/components/ConfirmDialog';
 import { Field } from '../../../shared/components/Field';
 import { QueryState } from '../../../shared/components/QueryState';
+import { formatDoctorName, formatFee } from '../../../shared/format/display';
 import type { Doctor, DoctorCreate, DoctorUpdate } from '../domain/doctor';
 import { useDoctor, useDeleteDoctor, useSaveDoctor } from '../application/useDoctors';
 
 export function DoctorDetailsPage() {
-  const { id = '' } = useParams({ strict: false }); const query = useDoctor(id); const session = useSession(); const write = useDeleteDoctor(); const navigate = useNavigate();
+  const { id = '' } = useParams({ strict: false });
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const query = useDoctor(id);
+  const session = useSession();
+  const write = useDeleteDoctor();
+  const navigate = useNavigate();
   const isAdmin = ['Admin', 'SuperAdmin'].includes(session.data?.role ?? '');
   const canEdit = isAdmin || (session.data?.role === 'Doctor' && query.data?.userId === session.data.userId);
-  async function remove() { if (!window.confirm('Delete this doctor?')) return; try { await write.mutateAsync(id); await navigate({ to: '/doctors' }); } catch { return; } }
-  return <QueryState loading={query.isLoading} error={query.error}>{query.data && <div className="form-card"><h1>{query.data.fullName}</h1><p>{query.data.medicalSpecialty}</p><dl className="details"><dt>Email</dt><dd>{query.data.email}</dd><dt>License</dt><dd>{query.data.medicalLicenseNumber}</dd><dt>Consultation fee</dt><dd>${query.data.consultationFee}</dd><dt>Office</dt><dd>{query.data.officeAddress}</dd><dt>Status</dt><dd>{query.data.isActive ? 'Active' : 'Inactive'}</dd></dl><div className="actions">{canEdit && <><Link className="button button-primary" to="/doctors/$id/edit" params={{ id }}>Edit</Link><Link className="button button-dark" to="/doctors/$id/schedule" params={{ id }}>Manage schedule</Link></>}{['Patient', 'Receptionist', 'Admin', 'SuperAdmin'].includes(session.data?.role ?? '') && <a className="button button-primary" href={`/appointments/book?doctorId=${encodeURIComponent(id)}`}>Book appointment</a>}{isAdmin && <button className="button button-danger" onClick={remove} disabled={write.isPending}>Delete</button>}</div>{write.error && <p className="error" role="alert">{write.error.message}</p>}</div>}</QueryState>;
+  async function confirmRemove() {
+    try {
+      await write.mutateAsync(id);
+      setConfirmOpen(false);
+      await navigate({ to: '/doctors' });
+    } catch {
+      setConfirmOpen(false);
+    }
+  }
+  const loginReturnUrl = `/appointments/book?doctorId=${encodeURIComponent(id)}`;
+  return (
+    <QueryState loading={query.isLoading} error={query.error} onRetry={() => void query.refetch()}>
+      {query.data && (
+        <div className="form-card">
+          <Link className="back-link" to="/doctors">← Back to Doctors</Link>
+          <h1>{formatDoctorName(query.data.fullName)}</h1>
+          <p>{query.data.medicalSpecialty}</p>
+          <dl className="details">
+            <dt>Email</dt><dd>{query.data.email}</dd>
+            <dt>License</dt><dd>{query.data.medicalLicenseNumber}</dd>
+            <dt>Consultation fee</dt><dd>{formatFee(query.data.consultationFee)}</dd>
+            <dt>Office</dt><dd>{query.data.officeAddress}</dd>
+            <dt>Status</dt><dd>{query.data.isActive ? 'Active' : 'Inactive'}</dd>
+          </dl>
+          <div className="actions">
+            {canEdit && (
+              <>
+                <Link className="button button-primary" to="/doctors/$id/edit" params={{ id }}>Edit</Link>
+                <Link className="button button-dark" to="/doctors/$id/schedule" params={{ id }}>Manage schedule</Link>
+              </>
+            )}
+            {['Patient', 'Receptionist', 'Admin', 'SuperAdmin'].includes(session.data?.role ?? '') && (
+              <Link className="button button-primary" to="/appointments/book" search={{ doctorId: id }}>Book appointment</Link>
+            )}
+            {!session.data && (
+              <Link className="button button-primary" to="/login" search={{ returnUrl: loginReturnUrl }}>Log in to book appointment</Link>
+            )}
+            {isAdmin && (
+              <button className="button button-danger" onClick={() => setConfirmOpen(true)} disabled={write.isPending}>Delete</button>
+            )}
+          </div>
+          {write.error && <p className="error" role="alert">{write.error.message}</p>}
+          <ConfirmDialog
+            open={confirmOpen}
+            title="Delete doctor"
+            message={`Are you sure you want to delete ${formatDoctorName(query.data.fullName)}?`}
+            confirmLabel="Confirm delete"
+            pending={write.isPending}
+            onConfirm={() => void confirmRemove()}
+            onCancel={() => setConfirmOpen(false)}
+          />
+        </div>
+      )}
+    </QueryState>
+  );
 }
 
 function DoctorForm({ doctor }: { doctor?: Doctor }) {

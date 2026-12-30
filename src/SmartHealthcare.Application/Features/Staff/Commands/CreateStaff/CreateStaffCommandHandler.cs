@@ -21,6 +21,11 @@ public class CreateStaffCommandHandler : ICommandHandler<CreateStaffCommand, Gui
 
     public async Task<Guid> Handle(CreateStaffCommand request, CancellationToken cancellationToken)
     {
+        if (request.Role is not (UserRole.Receptionist or UserRole.Admin))
+        {
+            throw new ForbiddenAccessException();
+        }
+
         if (request.Role == UserRole.Admin && !_currentUserService.IsInRole(UserRole.SuperAdmin))
         {
             throw new ForbiddenAccessException();

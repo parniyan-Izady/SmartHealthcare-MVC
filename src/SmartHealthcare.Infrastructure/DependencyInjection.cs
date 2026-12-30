@@ -43,12 +43,17 @@ public static class DependencyInjection
         services.AddScoped<IIdentityService, IdentityService>();
         services.AddScoped<ISignInService, SignInService>();
         services.AddScoped<ICurrentUserService, CurrentUserService>();
+        services.Configure<JwtSettings>(configuration.GetSection(JwtSettings.SectionName));
+        services.AddScoped<IJwtTokenService, JwtTokenService>();
+        services.AddScoped<IAuthService, AuthService>();
         services.AddScoped<ApplicationDbSeeder>();
 
         services.Configure<SmartHealthcare.Infrastructure.Services.EmailSettings>(
             configuration.GetSection("EmailSettings"));
         services.AddScoped<IEmailSender, SmartHealthcare.Infrastructure.Services.EmailSender>();
-        services.AddScoped<INotificationSender>(sp => sp.GetRequiredService<IEmailSender>());
+        services.AddSingleton<SmartHealthcare.Infrastructure.Services.BackgroundNotificationQueue>();
+        services.AddSingleton<INotificationSender>(sp => sp.GetRequiredService<SmartHealthcare.Infrastructure.Services.BackgroundNotificationQueue>());
+        services.AddHostedService<SmartHealthcare.Infrastructure.Services.NotificationBackgroundService>();
 
         services.AddScoped(typeof(IGenericRepository<>), typeof(GenericRepository<>));
         services.AddScoped<IUnitOfWork, UnitOfWork>();

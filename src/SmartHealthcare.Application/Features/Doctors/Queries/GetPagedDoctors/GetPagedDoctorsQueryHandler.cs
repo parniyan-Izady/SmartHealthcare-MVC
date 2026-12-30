@@ -17,7 +17,7 @@ public class GetPagedDoctorsQueryHandler : IQueryHandler<GetPagedDoctorsQuery, P
     public async Task<PagedResult<DoctorResponse>> Handle(GetPagedDoctorsQuery request, CancellationToken cancellationToken)
     {
         int pageNumber = request.Page > 0 ? request.Page : 1;
-        int size = request.PageSize > 0 ? request.PageSize : 10;
+        int size = request.PageSize > 0 ? Math.Min(request.PageSize, 100) : 10;
 
         var (items, totalCount) = await _doctorRepository.GetPagedDoctorsAsync(
             request.Specialty,

@@ -100,6 +100,7 @@ public class IdentityService : IIdentityService
         var roleList = roles.ToList();
 
         return await _userManager.Users
+            .AsNoTracking()
             .Where(u => roleList.Contains(u.Role))
             .OrderBy(u => u.Role)
             .ThenByDescending(u => u.CreatedAtUtc)
@@ -168,6 +169,7 @@ public class IdentityService : IIdentityService
             return (false, result.Errors.Select(e => e.Description));
         }
 
+        await _userManager.UpdateSecurityStampAsync(user);
         return (true, Array.Empty<string>());
     }
 
@@ -190,6 +192,7 @@ public class IdentityService : IIdentityService
             return (false, result.Errors.Select(e => e.Description));
         }
 
+        await _userManager.UpdateSecurityStampAsync(user);
         return (true, Array.Empty<string>());
     }
 
@@ -212,6 +215,7 @@ public class IdentityService : IIdentityService
             return (false, user.IsActive, result.Errors.Select(e => e.Description));
         }
 
+        await _userManager.UpdateSecurityStampAsync(user);
         return (true, newStatus, Array.Empty<string>());
     }
 

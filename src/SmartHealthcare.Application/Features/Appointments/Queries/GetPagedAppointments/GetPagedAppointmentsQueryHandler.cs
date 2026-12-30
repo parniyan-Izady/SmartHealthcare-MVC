@@ -23,7 +23,7 @@ public class GetPagedAppointmentsQueryHandler : IQueryHandler<GetPagedAppointmen
     public async Task<PagedResult<AppointmentResponse>> Handle(GetPagedAppointmentsQuery request, CancellationToken cancellationToken)
     {
         int pageNumber = request.Page > 0 ? request.Page : 1;
-        int size = request.PageSize > 0 ? request.PageSize : 10;
+        int size = request.PageSize > 0 ? Math.Min(request.PageSize, 100) : 10;
 
         Guid? effectiveDoctorId = request.DoctorId;
         Guid? effectivePatientId = request.PatientId;

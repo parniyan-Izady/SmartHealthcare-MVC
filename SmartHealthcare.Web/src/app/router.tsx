@@ -1,50 +1,93 @@
+import { lazy, Suspense, type ReactNode } from 'react';
 import { createRootRoute, createRoute, createRouter, Outlet } from '@tanstack/react-router';
 import { AppLayout } from './AppLayout';
 import { DashboardPage } from '../features/dashboard/presentation/DashboardPage';
 import { DoctorsPage } from '../features/doctors/presentation/DoctorsPage';
-import { AppointmentsPage } from '../features/appointments/presentation/AppointmentsPage';
-import { PatientsPage } from '../features/patients/presentation/PatientsPage';
-import { StaffPage } from '../features/staff/presentation/StaffPage';
 import { AuthPage } from '../features/auth/presentation/AuthPage';
-import { BookPage } from '../features/appointments/presentation/BookPage';
-import { DoctorCreatePage, DoctorDetailsPage, DoctorEditPage } from '../features/doctors/presentation/DoctorPages';
-import { AppointmentDetailsPage } from '../features/appointments/presentation/AppointmentDetailsPage';
-import { StaffCreatePage, StaffEditPage, StaffPasswordPage } from '../features/staff/presentation/StaffPages';
 import { AccessDeniedPage, ErrorPage, LockoutPage, NotFoundPage, PrivacyPage } from '../features/information/presentation/InformationPages';
 import { RouteGuard } from '../features/auth/presentation/RouteGuard';
-import { ProfilePage } from '../features/auth/presentation/ProfilePage';
-import { SchedulePage } from '../features/doctors/presentation/SchedulePage';
-import { PatientCreatePage } from '../features/patients/presentation/PatientCreatePage';
-import { PatientDashboardPage } from '../features/dashboard/presentation/PatientDashboardPage';
-import { StaffDashboardPage } from '../features/dashboard/presentation/StaffDashboardPage';
+
+const DoctorDetailsPage = lazy(() => import('../features/doctors/presentation/DoctorPages').then(m => ({ default: m.DoctorDetailsPage })));
+
+const AppointmentsPage = lazy(() => import('../features/appointments/presentation/AppointmentsPage').then(m => ({ default: m.AppointmentsPage })));
+const AppointmentDetailsPage = lazy(() => import('../features/appointments/presentation/AppointmentDetailsPage').then(m => ({ default: m.AppointmentDetailsPage })));
+const BookPage = lazy(() => import('../features/appointments/presentation/BookPage').then(m => ({ default: m.BookPage })));
+const DoctorCreatePage = lazy(() => import('../features/doctors/presentation/DoctorPages').then(m => ({ default: m.DoctorCreatePage })));
+const DoctorEditPage = lazy(() => import('../features/doctors/presentation/DoctorPages').then(m => ({ default: m.DoctorEditPage })));
+const SchedulePage = lazy(() => import('../features/doctors/presentation/SchedulePage').then(m => ({ default: m.SchedulePage })));
+const PatientsPage = lazy(() => import('../features/patients/presentation/PatientsPage').then(m => ({ default: m.PatientsPage })));
+const PatientCreatePage = lazy(() => import('../features/patients/presentation/PatientCreatePage').then(m => ({ default: m.PatientCreatePage })));
+const StaffPage = lazy(() => import('../features/staff/presentation/StaffPage').then(m => ({ default: m.StaffPage })));
+const StaffCreatePage = lazy(() => import('../features/staff/presentation/StaffPages').then(m => ({ default: m.StaffCreatePage })));
+const StaffEditPage = lazy(() => import('../features/staff/presentation/StaffPages').then(m => ({ default: m.StaffEditPage })));
+const StaffPasswordPage = lazy(() => import('../features/staff/presentation/StaffPages').then(m => ({ default: m.StaffPasswordPage })));
+const ProfilePage = lazy(() => import('../features/auth/presentation/ProfilePage').then(m => ({ default: m.ProfilePage })));
+const PatientDashboardPage = lazy(() => import('../features/dashboard/presentation/PatientDashboardPage').then(m => ({ default: m.PatientDashboardPage })));
+const StaffDashboardPage = lazy(() => import('../features/dashboard/presentation/StaffDashboardPage').then(m => ({ default: m.StaffDashboardPage })));
+
+function LazyPage({ children }: { children: ReactNode }) {
+  return <Suspense fallback={<div className="state" role="status">Loading…</div>}>{children}</Suspense>;
+}
+
 const admins = ['Admin', 'SuperAdmin'];
 const clinical = [...admins, 'Doctor', 'Receptionist'];
 const booking = [...admins, 'Patient', 'Receptionist'];
-const rootRoute = createRootRoute({ component: () => <AppLayout><Outlet /></AppLayout>, errorComponent: ErrorPage, notFoundComponent: NotFoundPage });
+
+const rootRoute = createRootRoute({
+  component: () => <AppLayout><Outlet /></AppLayout>,
+  errorComponent: ErrorPage,
+  notFoundComponent: NotFoundPage,
+});
+
 const routeTree = rootRoute.addChildren([
   createRoute({ getParentRoute: () => rootRoute, path: '/', component: DashboardPage }),
-  createRoute({ getParentRoute: () => rootRoute, path: '/doctors', component: DoctorsPage }),
-  createRoute({ getParentRoute: () => rootRoute, path: '/doctors/new', component: () => <RouteGuard roles={admins}><DoctorCreatePage /></RouteGuard> }),
-  createRoute({ getParentRoute: () => rootRoute, path: '/doctors/$id', component: DoctorDetailsPage }),
-  createRoute({ getParentRoute: () => rootRoute, path: '/doctors/$id/edit', component: () => <RouteGuard roles={[...admins, 'Doctor']}><DoctorEditPage /></RouteGuard> }),
-  createRoute({ getParentRoute: () => rootRoute, path: '/doctors/$id/schedule', component: () => <RouteGuard roles={[...admins, 'Doctor']}><SchedulePage /></RouteGuard> }),
-  createRoute({ getParentRoute: () => rootRoute, path: '/appointments', component: () => <RouteGuard><AppointmentsPage /></RouteGuard> }),
-  createRoute({ getParentRoute: () => rootRoute, path: '/appointments/book', component: () => <RouteGuard roles={booking}><BookPage /></RouteGuard> }),
-  createRoute({ getParentRoute: () => rootRoute, path: '/appointments/$id', component: () => <RouteGuard><AppointmentDetailsPage /></RouteGuard> }),
-  createRoute({ getParentRoute: () => rootRoute, path: '/patients', component: () => <RouteGuard roles={clinical}><PatientsPage /></RouteGuard> }),
-  createRoute({ getParentRoute: () => rootRoute, path: '/patients/new', component: () => <RouteGuard roles={[...admins, 'Receptionist']}><PatientCreatePage /></RouteGuard> }),
-  createRoute({ getParentRoute: () => rootRoute, path: '/profile', component: () => <RouteGuard><ProfilePage /></RouteGuard> }),
-  createRoute({ getParentRoute: () => rootRoute, path: '/patient', component: () => <RouteGuard roles={['Patient']}><PatientDashboardPage /></RouteGuard> }),
-  createRoute({ getParentRoute: () => rootRoute, path: '/staff/dashboard', component: () => <RouteGuard roles={[...admins, 'Receptionist']}><StaffDashboardPage /></RouteGuard> }),
-  createRoute({ getParentRoute: () => rootRoute, path: '/staff', component: () => <RouteGuard roles={admins}><StaffPage /></RouteGuard> }),
-  createRoute({ getParentRoute: () => rootRoute, path: '/staff/new', component: () => <RouteGuard roles={admins}><StaffCreatePage /></RouteGuard> }),
-  createRoute({ getParentRoute: () => rootRoute, path: '/staff/$id/edit', component: () => <RouteGuard roles={admins}><StaffEditPage /></RouteGuard> }),
-  createRoute({ getParentRoute: () => rootRoute, path: '/staff/$id/password', component: () => <RouteGuard roles={admins}><StaffPasswordPage /></RouteGuard> }),
-  createRoute({ getParentRoute: () => rootRoute, path: '/login', component: () => <AuthPage mode="login" /> }),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/doctors',
+    validateSearch: (search: Record<string, unknown>): { search?: string; specialty?: string; page?: number } => ({
+      ...(typeof search.search === 'string' && search.search ? { search: search.search } : {}),
+      ...(typeof search.specialty === 'string' && search.specialty ? { specialty: search.specialty } : {}),
+      ...(Number(search.page) > 1 ? { page: Number(search.page) } : {}),
+    }),
+    component: DoctorsPage,
+  }),
+  createRoute({ getParentRoute: () => rootRoute, path: '/doctors/new', component: () => <RouteGuard roles={admins}><LazyPage><DoctorCreatePage /></LazyPage></RouteGuard> }),
+  createRoute({ getParentRoute: () => rootRoute, path: '/doctors/$id', component: () => <LazyPage><DoctorDetailsPage /></LazyPage> }),
+  createRoute({ getParentRoute: () => rootRoute, path: '/doctors/$id/edit', component: () => <RouteGuard roles={[...admins, 'Doctor']}><LazyPage><DoctorEditPage /></LazyPage></RouteGuard> }),
+  createRoute({ getParentRoute: () => rootRoute, path: '/doctors/$id/schedule', component: () => <RouteGuard roles={[...admins, 'Doctor']}><LazyPage><SchedulePage /></LazyPage></RouteGuard> }),
+  createRoute({ getParentRoute: () => rootRoute, path: '/appointments', component: () => <RouteGuard><LazyPage><AppointmentsPage /></LazyPage></RouteGuard> }),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/appointments/book',
+    validateSearch: (search: Record<string, unknown>): { doctorId?: string; patientId?: string } => ({
+      ...(typeof search.doctorId === 'string' && search.doctorId ? { doctorId: search.doctorId } : {}),
+      ...(typeof search.patientId === 'string' && search.patientId ? { patientId: search.patientId } : {}),
+    }),
+    component: () => <RouteGuard roles={booking}><LazyPage><BookPage /></LazyPage></RouteGuard>,
+  }),
+  createRoute({ getParentRoute: () => rootRoute, path: '/appointments/$id', component: () => <RouteGuard><LazyPage><AppointmentDetailsPage /></LazyPage></RouteGuard> }),
+  createRoute({ getParentRoute: () => rootRoute, path: '/patients', component: () => <RouteGuard roles={clinical}><LazyPage><PatientsPage /></LazyPage></RouteGuard> }),
+  createRoute({ getParentRoute: () => rootRoute, path: '/patients/new', component: () => <RouteGuard roles={[...admins, 'Receptionist']}><LazyPage><PatientCreatePage /></LazyPage></RouteGuard> }),
+  createRoute({ getParentRoute: () => rootRoute, path: '/profile', component: () => <RouteGuard><LazyPage><ProfilePage /></LazyPage></RouteGuard> }),
+  createRoute({ getParentRoute: () => rootRoute, path: '/patient', component: () => <RouteGuard roles={['Patient']}><LazyPage><PatientDashboardPage /></LazyPage></RouteGuard> }),
+  createRoute({ getParentRoute: () => rootRoute, path: '/staff/dashboard', component: () => <RouteGuard roles={[...admins, 'Receptionist']}><LazyPage><StaffDashboardPage /></LazyPage></RouteGuard> }),
+  createRoute({ getParentRoute: () => rootRoute, path: '/staff', component: () => <RouteGuard roles={admins}><LazyPage><StaffPage /></LazyPage></RouteGuard> }),
+  createRoute({ getParentRoute: () => rootRoute, path: '/staff/new', component: () => <RouteGuard roles={admins}><LazyPage><StaffCreatePage /></LazyPage></RouteGuard> }),
+  createRoute({ getParentRoute: () => rootRoute, path: '/staff/$id/edit', component: () => <RouteGuard roles={admins}><LazyPage><StaffEditPage /></LazyPage></RouteGuard> }),
+  createRoute({ getParentRoute: () => rootRoute, path: '/staff/$id/password', component: () => <RouteGuard roles={admins}><LazyPage><StaffPasswordPage /></LazyPage></RouteGuard> }),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/login',
+    validateSearch: (search: Record<string, unknown>): { returnUrl?: string } => ({
+      ...(typeof search.returnUrl === 'string' && search.returnUrl ? { returnUrl: search.returnUrl } : {}),
+    }),
+    component: () => <AuthPage mode="login" />,
+  }),
   createRoute({ getParentRoute: () => rootRoute, path: '/register', component: () => <AuthPage mode="register" /> }),
   createRoute({ getParentRoute: () => rootRoute, path: '/privacy', component: PrivacyPage }),
   createRoute({ getParentRoute: () => rootRoute, path: '/access-denied', component: AccessDeniedPage }),
   createRoute({ getParentRoute: () => rootRoute, path: '/locked', component: LockoutPage }),
 ]);
+
 export const router = createRouter({ routeTree });
 declare module '@tanstack/react-router' { interface Register { router: typeof router } }

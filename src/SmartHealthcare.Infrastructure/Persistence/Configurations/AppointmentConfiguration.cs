@@ -29,7 +29,10 @@ public class AppointmentConfiguration : IEntityTypeConfiguration<Appointment>
         builder.Property(a => a.CancellationReason)
             .HasMaxLength(250);
 
-        builder.HasIndex(a => new { a.DoctorId, a.AppointmentStartUtc });
+        builder.HasIndex(a => new { a.DoctorId, a.AppointmentStartUtc })
+            .IsUnique()
+            .HasDatabaseName("UX_Appointments_DoctorId_StartUtc_Active")
+            .HasFilter("[Status] <> N'Cancelled' AND [IsDeleted] = 0");
         builder.HasIndex(a => new { a.PatientId, a.AppointmentStartUtc });
         builder.HasIndex(a => a.Status);
 

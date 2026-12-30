@@ -3,4 +3,4 @@ export interface Doctor { id: string; userId: string; firstName: string; lastNam
 export interface DoctorFilters { searchTerm: string; specialty: string; page: number; pageSize: number; isActive?: boolean }
 export interface DoctorUpdate { firstName: string; lastName: string; medicalSpecialty: string; consultationFee: number; officeAddress: string }
 export interface DoctorCreate extends DoctorUpdate { email: string; password: string; phoneNumber: string; medicalLicenseNumber: string }
-export interface DoctorRepository { list(filters: DoctorFilters): Promise<PagedResult<Doctor>>; get(id: string): Promise<Doctor>; create(input: DoctorCreate): Promise<void>; update(id: string, input: DoctorUpdate): Promise<void>; delete(id: string): Promise<void> }
+export interface DoctorRepository { list(filters: DoctorFilters, signal?: AbortSignal): Promise<PagedResult<Doctor>>; get(id: string, signal?: AbortSignal): Promise<Doctor>; create(input: DoctorCreate): Promise<void>; update(id: string, input: DoctorUpdate): Promise<void>; delete(id: string): Promise<void> }
